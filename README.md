@@ -107,15 +107,6 @@ grep -RIn "ghp_\|sk_live\|sk_test\|client_secret\|password\|SECRET_KEY" . --excl
 
 Este projeto foi desenvolvido em contexto académico e em grupo para PTI/PTR.
 
-No currículo/LinkedIn, recomenda-se indicar claramente:
-
-- que foi um projeto académico de grupo;
-- quais foram as tuas responsabilidades específicas;
-- que partes implementaste ou em que módulos contribuíste mais.
-
-Exemplo:
-
-> Projeto final académico PTI/PTR — plataforma Django para gestão de equipamentos usados, compras, doações e reparações. Contribuí para [módulos que desenvolveste], testes e integração da aplicação.
 
 ## Nota
 
