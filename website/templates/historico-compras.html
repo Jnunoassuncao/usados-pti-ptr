@@ -1,0 +1,41 @@
+{% if transacoes %}
+  <div id="compras-list">
+    {% for transacao in transacoes %}
+      <div class="compra-card">
+        <p>
+          <strong>Número da Compra:</strong> {{ transacao.id }}
+        </p>
+        <p>
+          <strong>Data:</strong> {{ transacao.data|date:"d/m/Y H:i" }}
+        </p>
+        <p>
+          <strong>Total:</strong> {{ transacao.preco_total }}€
+        </p>
+        <button class="btn-ver-detalhes button is-primary"
+                data-transacao-id="{{ transacao.id }}">Ver Detalhes</button>
+      </div>
+      <div id="detalhes-{{ transacao.id }}" class="detalhes-compra hidden">
+        <div class="detalhes-header">
+          <button class="btn-voltar button" data-transacao-id="{{ transacao.id }}">← Voltar</button>
+          <h3>Detalhes da Compra #{{ transacao.id }}</h3>
+        </div>
+        <div class="equipamentos-grid">
+          {% for equipamento in transacao.equipamentos.all %}
+            <div class="equipamento-card">
+              <img src="{{ MEDIA_URL }}media/{{ equipamento.ficha_equipamento.equipamento_imagem }}"
+                   alt="Imagem do equipamento" />
+              <p>Marca: {{ equipamento.ficha_equipamento.marca }}</p>
+              <p>Modelo: {{ equipamento.ficha_equipamento.modelo }}</p>
+              <p>Tipo: {{ equipamento.ficha_equipamento.tipo }}</p>
+              <p>Estado: {{ equipamento.estado_conservacao }}</p>
+              <p>Preço Final: {{ equipamento.preco_final }}€</p>
+              <p>Data Disponibilização: {{ equipamento.data_disponibilizacao }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>Não há compras no histórico.</p>
+{% endif %}

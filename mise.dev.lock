@@ -1,0 +1,109 @@
+[tools.actionlint]
+version = "1.7.7"
+backend = "aqua:rhysd/actionlint"
+
+[tools.actionlint.checksums]
+"actionlint_1.7.7_linux_amd64.tar.gz" = "sha256:023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
+
+[tools.biome]
+version = "2.0.5"
+backend = "aqua:biomejs/biome"
+
+[tools.biome.checksums]
+biome-linux-x64 = "sha256:753bc624ca77354c56f77314e14003b5571d6b45062212a9aef266b3bf20aa9e"
+
+[tools.gcloud]
+version = "527.0.0"
+backend = "asdf:gcloud"
+
+[tools.gitleaks]
+version = "8.27.2"
+backend = "aqua:gitleaks/gitleaks"
+
+[tools.gitleaks.checksums]
+"gitleaks_8.27.2_linux_x64.tar.gz" = "sha256:141c3b2dede46d8b3a53b47116da756bd223decc0374797559a6b50ecba5590c"
+
+[tools.hurl]
+version = "6.1.1"
+backend = "aqua:Orange-OpenSource/hurl"
+
+[tools.hurl.checksums]
+"hurl-6.1.1-x86_64-unknown-linux-gnu.tar.gz" = "sha256:5fc63f64997f393f21dfd8e856f6d5668046904148c8edbebbc264298597f987"
+
+[tools."pipx:djlint"]
+version = "1.36.4"
+backend = "pipx:djlint"
+
+[tools.pre-commit]
+version = "4.2.0"
+backend = "aqua:pre-commit/pre-commit"
+
+[tools.pre-commit.checksums]
+"pre-commit-4.2.0.pyz" = "sha256:0d4d80fd598dd1f7c268569de49e7c7a692a3de6f7a97cf14ad4e6cce993bbdf"
+
+[tools.python]
+version = "3.13.5"
+backend = "core:python"
+
+[tools.ruff]
+version = "0.12.0"
+backend = "aqua:astral-sh/ruff"
+
+[tools.ruff.checksums]
+"ruff-x86_64-unknown-linux-musl.tar.gz" = "sha256:03c554016d0638182694e69aa222341c4c762d9ea982b8dfe712d757c806c76a"
+
+[tools.shellcheck]
+version = "0.10.0"
+backend = "ubi:koalaman/shellcheck"
+
+[tools.shellcheck.checksums]
+shellcheck-linux-x86_64 = "sha256:f35ae15a4677945428bdfe61ccc297490d89dd1e544cc06317102637638c6deb"
+
+[tools.shfmt]
+version = "3.11.0"
+backend = "aqua:mvdan/sh"
+
+[tools.shfmt.checksums]
+"shfmt_v3.11.0_linux_amd64" = "sha256:1904ec6bac715c1d05cd7f6612eec8f67a625c3749cb327e5bfb4127d09035ff"
+
+[tools.starship]
+version = "1.23.0"
+backend = "ubi:starship/starship"
+
+[tools.starship.checksums]
+starship-linux-x86_64 = "sha256:a66fd858b373c233b97564d22a29823d2dfa6e5f550585a5440a56da1250baa0"
+
+[tools.taplo]
+version = "0.10.0"
+backend = "aqua:tamasfe/taplo"
+
+[tools.taplo.checksums]
+"taplo-linux-x86_64.gz" = "sha256:8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156"
+
+[tools.usage]
+version = "2.1.1"
+backend = "ubi:jdx/usage"
+
+[tools.usage.checksums]
+usage-linux-x86_64 = "sha256:35d44d25e7a5848474465e8dfe24b46ec3fa45acb3e276cae9c5d6fffd0f9330"
+
+[tools.uv]
+version = "0.7.13"
+backend = "aqua:astral-sh/uv"
+
+[tools.uv.checksums]
+"uv-x86_64-unknown-linux-musl.tar.gz" = "sha256:560bb64e060354e45138d7dd47c8dd48a4f7a349af5520d29cd3c704e79f286c"
+
+[tools.watchexec]
+version = "2.3.2"
+backend = "aqua:watchexec/watchexec"
+
+[tools.watchexec.checksums]
+"watchexec-2.3.2-x86_64-unknown-linux-musl.tar.xz" = "sha512:cc160b0a66903d55a4afe66c948a619f3149795aa8a40699ecec76164b8cc76fdf9a608caa5bad161f1a6c2d9353cf4e2f804e429020663c34b5aaabfb07fa90"
+
+[tools.yamlfmt]
+version = "0.17.2"
+backend = "aqua:google/yamlfmt"
+
+[tools.yamlfmt.checksums]
+"yamlfmt_0.17.2_Linux_x86_64.tar.gz" = "sha256:b114115b6804cfd203195d222558e4feb38e311fffb590c4e13642fa21bd0e37"

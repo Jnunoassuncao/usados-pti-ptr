@@ -1,0 +1,199 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <!-- ─────────── Modais ─────────── -->
+  <div class="modal" id="modal-recusar">
+    <div class="modal-background"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title">Confirmar Rejeição</p>
+        <button class="delete" aria-label="close" onclick="fecharModal()"></button>
+      </header>
+      <section class="modal-card-body">
+        Tem a certeza de que deseja <strong>rejeitar</strong> esta proposta?
+      </section>
+      <footer class="modal-card-foot">
+        <button class="button is-danger" id="confirmar-recusar">Sim, rejeitar</button>
+        <button class="button" onclick="fecharModal()">Cancelar</button>
+      </footer>
+    </div>
+  </div>
+  <div class="modal" id="modal-aceitar">
+    <div class="modal-background"></div>
+    <div class="modal-card">
+      <header class="modal-card-head">
+        <p class="modal-card-title">Confirmar Aceitação</p>
+        <button class="delete" aria-label="close" onclick="fecharModalAceitar()"></button>
+      </header>
+      <section class="modal-card-body">
+        Tem a certeza de que deseja <strong>aceitar</strong> esta proposta?
+      </section>
+      <footer class="modal-card-foot">
+        <button class="button is-success" id="confirmar-aceitar">Sim, aceitar</button>
+        <button class="button" onclick="fecharModalAceitar()">Cancelar</button>
+      </footer>
+    </div>
+  </div>
+  <!-- ─────────── Conteúdo ─────────── -->
+  <section class="section">
+    <div class="container">
+      <h1 class="title is-3 mb-5">Propostas</h1>
+      <!-- Tabs filtro -->
+      <div class="tabs is-toggle is-toggle-rounded mb-5">
+        <ul>
+          <li class="{% if filtro == 'pendente' %}is-active{% endif %}">
+            <a href="?filtro=pendente">Vendas Pendentes</a>
+          </li>
+          <li class="{% if filtro == 'finalizada' %}is-active{% endif %}">
+            <a href="?filtro=finalizada">Vendas Finalizadas</a>
+          </li>
+        </ul>
+      </div>
+      {% if propostas %}
+        <div class="box">
+          {% for p in propostas %}
+            <article class="media mb-4" style="min-height:120px;">
+              <!-- imagem -->
+              <figure class="media-left">
+                {% if p.ficha_equipamento.equipamento_imagem %}
+                  <img src="{{ p.ficha_equipamento.equipamento_imagem.url }}"
+                       alt="{{ p.ficha_equipamento.modelo }}"
+                       style="width:96px;
+                              height:96px;
+                              object-fit:contain;
+                              border-radius:8px">
+                {% elif p.imagem_upload %}
+                  <img src="{{ p.imagem_upload.url }}"
+                       alt="{{ p.modelo }}"
+                       style="width:96px;
+                              height:96px;
+                              object-fit:contain;
+                              border-radius:8px">
+                {% else %}
+                  <div style="width:96px;
+                              height:96px;
+                              background:#f0f0f0;
+                              border-radius:8px;
+                              display:flex;
+                              align-items:center;
+                              justify-content:center">
+                    <span class="has-text-grey-light">Sem imagem</span>
+                  </div>
+                {% endif %}
+              </figure>
+              <!-- texto -->
+              <div class="media-content">
+                <div class="content">
+                  <p>
+                    {% if p.ficha_equipamento %}
+                      <strong>{{ p.ficha_equipamento.marca }} {{ p.ficha_equipamento.modelo }}</strong>
+                      <br>
+                      Tipo: {{ p.ficha_equipamento.tipo }} |
+                      Ano: {{ p.ficha_equipamento.ano_lancamento }}
+                    {% else %}
+                      <strong>{{ p.marca|default:"Marca N/D" }} {{ p.modelo|default:"Modelo N/D" }}</strong>
+                      <br>
+                      Tipo: {{ p.tipo|default:"N/D" }} |
+                      Ano: {{ p.ano_lancamento|default:"N/D" }}
+                    {% endif %}
+                    <br>
+                    Estado: {{ p.estado_conservacao|title }} |
+                    Preço pedido:
+                    {% if p.preco_pretendido %}
+                      €{{ p.preco_pretendido }}
+                    {% else %}
+                      N/A
+                    {% endif %}
+                    <br>
+                    Proposto por: {{ p.submetido_por.nome_completo }}
+                  </p>
+                </div>
+                {% if p.estado_venda == "pendente" %}
+                  <nav class="level is-mobile">
+                    <div class="level-left">
+                      <button class="button is-success is-small mr-2"
+                              data-id="{{ p.id }}"
+                              onclick="abrirModalAceitar(this)">Aceitar</button>
+                      <button class="button is-danger is-small"
+                              data-id="{{ p.id }}"
+                              onclick="abrirModalRecusar(this)">Recusar</button>
+                    </div>
+                  </nav>
+                {% else %}
+                  {% if p.estado_venda == "aprovada" %}
+                    <span class="tag is-success is-light">Venda aprovada</span>
+                  {% elif p.estado_venda == "rejeitada" %}
+                    <span class="tag is-danger is-light">Venda rejeitada</span>
+                  {% endif %}
+                  <br>
+                  <small class="has-text-grey">Avaliado por: {{ p.avaliado_por.nome_completo|default:"N/D" }}</small>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="has-text-grey">Não existem propostas para o filtro selecionado.</p>
+      {% endif %}
+    </div>
+  </section>
+  <!-- ─────────── JavaScript ─────────── -->
+  <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const getCookie = n => {
+    const v = `; ${document.cookie}`.split(`; ${n}=`); return v.length === 2 ? v.pop().split(';').shift() : null;
+  };
+
+  /* ---------- Recusar ---------- */
+  let idRecusar = null;
+  window.abrirModalRecusar = btn => {
+    idRecusar = btn.dataset.id;
+    document.getElementById('modal-recusar').classList.add('is-active');
+  };
+  window.fecharModal = () => {
+    document.getElementById('modal-recusar').classList.remove('is-active');
+    idRecusar = null;
+  };
+  document.getElementById('confirmar-recusar').onclick = () => {
+    if (!idRecusar) return;
+    fetch(`/propostas/recusar/${idRecusar}`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+      credentials: 'same-origin'
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.status === 'ok') document.querySelector(`button[data-id="${idRecusar}"]`).closest('article').remove();
+      else alert(d.mensagem || 'Erro');
+      fecharModal();
+    })
+    .catch(() => { alert('Erro na comunicação'); fecharModal(); });
+  };
+
+  /* ---------- Aceitar ---------- */
+  let idAceitar = null;
+  window.abrirModalAceitar = btn => {
+    idAceitar = btn.dataset.id;
+    document.getElementById('modal-aceitar').classList.add('is-active');
+  };
+  window.fecharModalAceitar = () => {
+    document.getElementById('modal-aceitar').classList.remove('is-active');
+    idAceitar = null;
+  };
+  document.getElementById('confirmar-aceitar').onclick = () => {
+    if (!idAceitar) return;
+    fetch(`/propostas/aceitar/${idAceitar}`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+      credentials: 'same-origin'
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.status === 'ok') document.querySelector(`button[data-id="${idAceitar}"]`).closest('article').remove();
+      else alert(d.mensagem || 'Erro');
+      fecharModalAceitar();
+    })
+    .catch(() => { alert('Erro na comunicação'); fecharModalAceitar(); });
+  };
+});
+  </script>
+{% endblock %}

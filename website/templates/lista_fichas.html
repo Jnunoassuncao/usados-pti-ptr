@@ -1,0 +1,146 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <style>
+    #fichas-list {
+      max-width: 1000px;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+
+    #fichas-list h2 {
+      text-align: center;
+      margin-bottom: 2rem;
+      font-size: 2rem;
+      color: #333;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      overflow-y: auto;
+      max-height: 300px;
+    }
+
+    thead {
+      background-color: #f5f5f5;
+    }
+
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    tr:nth-child(even) {
+      background-color: #fafafa;
+    }
+
+    tr:hover {
+      background-color: #f0f8ff;
+    }
+
+    .sem-equipamentos {
+      text-align: center;
+      padding: 2rem;
+      color: #777;
+    }
+
+  .cards-container {
+    display: none;
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 1rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    background: #fff;
+  }
+
+  .card {
+    display: flex;
+    justify-content: space-between;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .card h3 {
+    margin: 0 0 0.5rem 0;
+  }
+
+  .cards-container.active {
+    display: block;
+  }
+
+
+  table.hidden {
+    display: none;
+  }
+
+  .card img {
+  max-width: 150px;
+  height: auto;
+  object-fit: contain;
+  margin-left: 1rem;
+}
+
+  </style>
+  <div id="fichas-list">
+    <h2>Todas as Fichas de Equipamentos</h2>
+    <form method="get"
+          action="{% url 'filtrar_fichas_empregados' %}"
+          class="mb-4"
+          style="max-width: 350px;
+                 margin: 0 auto">
+      <div class="field has-addons">
+        <div class="control is-expanded">
+          <input class="input"
+                 type="number"
+                 name="codigo"
+                 placeholder="Procurar por codigo de barras"
+                 value="{{ request.GET.id }}">
+        </div>
+        <div class="control">
+          <button class="button is-info" type="submit">Filtrar</button>
+        </div>
+      </div>
+    </form>
+    <table id="tabela-fichas">
+      <thead>
+        <tr>
+          <th>Código de barras</th>
+          <th>Marca</th>
+          <th>Modelo</th>
+          <th>Tipo</th>
+          <th>Preço Base</th>
+          <th>Ano de Lançamento</th>
+          <th>Imagem</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ficha in fichas %}
+          <tr>
+            <td>{{ ficha.codigo_barras }}</td>
+            <td>{{ ficha.marca }}</td>
+            <td>{{ ficha.modelo }}</td>
+            <td>{{ ficha.tipo }}</td>
+            <td>{{ ficha.preco_base }}€</td>
+            <td>{{ ficha.ano_lancamento }}</td>
+            <td>
+              <img src="{{ MEDIA_URL }}media/{{ ficha.equipamento_imagem }} "
+                   alt="Imagem do equipamento"
+                   style="width: 150px;
+                          height: auto;
+                          object-fit: contain" />
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="sem-equipamentos">Sem fichas de equipamentos registadas.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

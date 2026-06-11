@@ -1,0 +1,66 @@
+{
+    "name": "usados",
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+    "features": {
+        "ghcr.io/devcontainers-extra/features/mise:1": {}
+    },
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "extensions.ignoreRecommendations": true,
+                "database-client.autoSync": true,
+                "git.autofetch": "all",
+                "redhat.telemetry.enabled": false,
+                "remote.containers.copyGitConfig": false
+            },
+            "extensions": [
+                // Python
+                "charliermarsh.ruff",
+                "ms-python.mypy-type-checker",
+                "njqdev.vscode-python-typehint",
+                "EricSia.pythonsnippets3",
+                "njpwerner.autodocstring",
+                "littlefoxteam.vscode-python-test-adapter",
+                // Django
+                "monosans.djlint",
+                "almahdi.code-django",
+                "bboonstra.django-css-templating",
+                // HTML, JS, CSS
+                "biomejs.biome",
+                "pfeif.hx-complete",
+                "reliutg.bulma-css-class-completion",
+                "Janne252.fontawesome-autocomplete",
+                // Git/Github
+                "yy0931.gitconfig-lsp",
+                "Gxl.git-graph-3",
+                "donjayamanne.githistory",
+                "eamodio.gitlens",
+                "GitHub.vscode-pull-request-github",
+                "github.vscode-github-actions",
+                "pshaddel.conventional-branch",
+                "vivaxy.vscode-conventional-commits",
+                // Outras
+                "hverlin.mise-vscode",
+                "qwtel.sqlite-viewer",
+                //"dreamcatcher45.podmanager",
+                "usernamehw.errorlens",
+                "ExodiusStudios.comment-anchors",
+                "shardulm94.trailing-spaces",
+                "redhat.vscode-yaml",
+                "ms-vscode.test-adapter-converter",
+                "foxundermoon.shell-format",
+                "timonwong.shellcheck",
+                "harrydowning.yaml-embedded-languages",
+                "hangxingliu.vscode-systemd-support"
+            ]
+        }
+    },
+    "postCreateCommand": "./.devcontainer/installGhCli.sh; ./.devcontainer/postCreateCommand.sh",
+    "runArgs": ["--userns=keep-id"],
+    "containerUser": "vscode",
+    "mounts": [],
+    "containerEnv": {
+        "MISE_ENV": "dev",
+        "BASH_ENV": "/home/vscode/.bash_env"
+    }
+}

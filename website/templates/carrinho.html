@@ -1,0 +1,252 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <style>
+    .cart-container {
+      display: flex;
+      gap: 2rem;
+      margin-top: 3rem;
+      flex-wrap: wrap;
+    }
+
+    .cart-left {
+      flex: 2;
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      min-height: 300px;
+      padding: 3rem;
+      text-align: center;
+    }
+
+    .cart-left i {
+      font-size: 3rem;
+      color: #bbb;
+    }
+
+    .cart-right {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #eaeaea;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.05);
+    }
+
+    .cart-right h2 {
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+
+    .total {
+      color: var(--accent);
+      font-size: 1.3rem;
+      font-weight: bold;
+    }
+
+    .buy-button {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 30px;
+      background-color: #ccc;
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: not-allowed;
+      margin-top: 1rem;
+    }
+
+  .coupon-box {
+    background-color: #fff3cd;
+    padding: 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: #856404;
+    font-weight: 500;
+    margin-top: 1rem;
+  }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+  .item-box {
+    background: #f9f9f9;
+    border-radius: 10px;
+    padding: 1rem;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .item-box:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  </style>
+  <!-- CONTEÚDO -->
+  <section class="section">
+    <div class="container">
+      <h1 class="section-title">O meu carrinho</h1>
+      <div class="cart-container">
+        <!-- ESQUERDA -->
+        <div class="cart-left">
+          {% if itens %}
+            {% for item in itens %}
+              <div class="box item-box"
+                   style="display: flex;
+                          gap: 1rem;
+                          margin-bottom: 1rem">
+                {% if item.equipamento.ficha_equipamento.equipamento_imagem %}
+                  <img src="{{ item.equipamento.ficha_equipamento.equipamento_imagem.url }}"
+                       alt="Imagem"
+                       style="width: 100px;
+                              height: auto;
+                              object-fit: contain;
+                              border: 1px solid #ddd;
+                              border-radius: 8px" />
+                {% endif %}
+                <div style="flex: 1;">
+                  <p>
+                    <strong>{{ item.equipamento.ficha_equipamento.marca }} {{ item.equipamento.ficha_equipamento.modelo }} ({{ item.equipamento.ficha_equipamento.tipo }})</strong>
+                  </p>
+                  <p>
+                    <strong>Estado:</strong> {{ item.equipamento.estado_conservacao }}
+                  </p>
+                  <button class="remove-item-btn"
+                          data-id="{{ item.id }}"
+                          style="margin-top: 10px;
+                                 background-color: #f44336;
+                                 color: white;
+                                 border: none;
+                                 padding: 6px 10px;
+                                 border-radius: 5px;
+                                 cursor: pointer">Remover</button>
+                  <p>Preço: €{{ item.equipamento.preco_final }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <i class="fas fa-shopping-cart mb-3"></i>
+            <h2 class="title is-5 has-text-grey">Carrinho vazio</h2>
+            <p class="has-text-grey-light">Explora o site e descobre as melhores promoções</p>
+          {% endif %}
+        </div>
+        <!-- DIREITA -->
+        <div class="cart-right">
+          <h2>Resumo da encomenda</h2>
+          <div class="summary-line">
+            <span>Artigos</span>
+            <span id="total_artigos" class="has-text-grey">{{ total_artigos }}</span>
+          </div>
+          <hr>
+          <div class="summary-line">
+            <strong>Total</strong>
+            <span class="total">€{{ carrinho_total }}</span>
+          </div>
+          <form method="post" action="{% url 'efetuar_compra' %}">
+            {% csrf_token %}
+            <button class="buy-button" {% if total_artigos == 0 %}disabled{% endif %}>
+              <i class="fas fa-shopping-cart"></i> COMPRAR
+            </button>
+          </form>
+          <div class="coupon-box">Tens um cupão? Aplica-o no momento do pagamento no checkout.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // Botões de remover
+      document.querySelectorAll(".remove-item-btn").forEach(button => {
+        button.addEventListener("click", function () {
+          const itemId = this.dataset.id;
+
+          fetch("remover_item_carrinho", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken"),
+            },
+            body: JSON.stringify({ item_id: itemId }),
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              this.closest(".item-box").remove();
+              document.querySelector(".total").textContent = "€" + data.carrinho_total.toFixed(2);
+              document.getElementById("total_artigos").textContent = data.total_artigos;
+              if (data.total_artigos === 0) location.reload();
+            }
+          });
+        });
+      });
+
+      const buyButton = document.querySelector(".buy-button");
+      const totalArtigos = parseInt(document.getElementById("total_artigos").textContent);
+      if (totalArtigos > 0) {
+        buyButton.disabled = false;
+        buyButton.style.backgroundColor = "#00d1b2"; // cor Bulma primária
+        buyButton.style.cursor = "pointer";
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+          const cookies = document.cookie.split(';');
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.startsWith(name + '=')) {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+    });
+    document.getElementById("checkout-button").addEventListener("click", function () {
+      fetch("{% url 'iniciar_checkout' %}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken"),
+        },
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.url) {
+          window.location.href = data.url;
+        } else {
+          alert("Erro ao iniciar pagamento.");
+        }
+      });
+    });
+
+
+    const buyButton = document.querySelector(".buy-button");
+    const totalArtigos = parseInt(document.getElementById("total_artigos").textContent);
+    if (totalArtigos > 0) {
+      buyButton.disabled = false;
+      buyButton.style.backgroundColor = "#00d1b2"; // cor Bulma primária
+      buyButton.style.cursor = "pointer";
+    }
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.startsWith(name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+  </script>
+{% endblock %}

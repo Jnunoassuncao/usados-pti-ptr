@@ -1,0 +1,104 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <style>
+    .form-wrapper {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="date"],
+    input[type="file"],
+    select,
+    textarea {
+      border: 1px solid #ced4da;
+      border-radius: 8px;
+      padding: 10px 15px;
+      width: 100%;
+      font-size: 1rem;
+      background-color: #fdfdfd;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #198754;
+      outline: none;
+      box-shadow: 0 0 5px rgba(25, 135, 84, 0.4);
+      background-color: #fff;
+    }
+
+    label {
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+
+    .form-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #343a40;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .form-actions {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .btn-success {
+      background-color: #198754;
+      border: none;
+      padding: 10px 30px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .btn-success:hover {
+      background-color: #157347;
+    }
+
+    .btn-secondary {
+      padding: 10px 30px;
+      font-size: 1rem;
+    }
+  </style>
+  <div class="container mt-5">
+    <div class="card shadow-lg rounded p-5 form-wrapper">
+      <h2 class="form-title">Adicionar Equipamento</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="id_numero_exemplar">Numero Exemplar</label>
+          {{ form.numero_exemplar }}
+        </div>
+        <div class="mb-3">
+          <label for="id_estado_conservacao">Estado de Conservaçao</label>
+          {{ form.estado_conservacao }}
+        </div>
+        <div class="mb-3">
+          <label for="id_preco_final">Preço Final (€)</label>
+          {{ form.preco_final }}
+        </div>
+        <div class="mb-3">
+          <label for="id_ficha_equipamento">Ficha de Equipamento</label>
+          {{ form.ficha_equipamento }}
+        </div>
+        <div class="mb-3">
+          <label for="id_loja_equipamento">Loja do Equipamento</label>
+          {{ form.loja }}
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">Salvar Equipamento</button>
+          <a href="{% url 'painel' %}" class="btn btn-secondary">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base_generic.html" %}
+{% block content %}
+  <style>
+  .alert {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      z-index: 9999;
+      transform: translateX(-50%) translateY(-50px);
+      background-color: #34bfa3;
+      color: white;
+      padding: 15px;
+      border-radius: 5px;
+      font-size: 16px;
+      opacity: 0;
+      transition: opacity 0.5s, transform 0.5s ease-in-out;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .alert.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+  <section class="section">
+    <div class="container">
+      <h1 class="title is-3 mb-6">Tem interesse em algum equipamento indiponível nas nossas lojas?</h1>
+      <h2>Preencha o formulário e seja notificado assim que este fique disponível</h2>
+      <form method="post" action="{% url 'interesse_form' %}" class="box">
+        {% csrf_token %}
+        <div class="field">
+          <label class="label">Marca</label>
+          <div class="control">
+            <input class="input"
+                   type="text"
+                   name="marca"
+                   placeholder="Apple, Samsung..."
+                   required>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Modelo</label>
+          <div class="control">
+            <input class="input"
+                   type="text"
+                   name="modelo"
+                   placeholder="iPhone 14, Galaxy S22..."
+                   required>
+          </div>
+        </div>
+        <div class="columns is-multiline">
+          <div class="column is-3">
+            <div class="field">
+              <label class="label">Preço mínimo (opcional)</label>
+              <div class="control">
+                <input class="input"
+                       type="number"
+                       name="min_preco"
+                       step="0.01"
+                       min="0"
+                       placeholder="Ex: 300">
+              </div>
+            </div>
+          </div>
+          <div class="column is-3">
+            <div class="field">
+              <label class="label">Preço máximo (opcional)</label>
+              <div class="control">
+                <input class="input"
+                       type="number"
+                       name="max_preco"
+                       step="0.01"
+                       min="0"
+                       placeholder="Ex: 800">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="column is-3">
+          <div class="field">
+            <label class="label">Ano mínimo (opcional)</label>
+            <div class="control">
+              <input class="input"
+                     type="number"
+                     name="min_ano"
+                     min="1990"
+                     max="2100"
+                     placeholder="Ex: 2020">
+            </div>
+          </div>
+        </div>
+        <div class="column is-3">
+          <div class="field">
+            <label class="label">Ano máximo (opcional)</label>
+            <div class="control">
+              <input class="input"
+                     type="number"
+                     name="max_ano"
+                     min="1990"
+                     max="2100"
+                     placeholder="Ex: 2023">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">Loja preferida (opcional)</label>
+        <div class="control">
+          <div class="select is-fullwidth">
+            <select name="loja">
+              <option value="" selected>-- Qualquer loja --</option>
+              {% for loja in lojas %}<option value="{{ loja.id }}">{{ loja.nome }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field is-grouped">
+        <div class="control">
+          <button type="submit" class="button is-primary">Guardar Interesse</button>
+        </div>
+        <div class="control">
+          <a href="{% url 'home' %}" class="button is-light">Cancelar</a>
+        </div>
+      </div>
+      <p class="has-text-grey is-size-7 mt-3 has-text-centered">
+        Após submeter, será notificado apenas <strong>uma vez</strong> quando um ou mais equipamentos com estas características estiverem disponíveis.
+      </p>
+      <p class="has-text-grey is-size-7 mt-3 has-text-centered">
+        Se pretender voltar a ser notificado sobre este interesse, tem de submeter uma nova resposta ao formulário.
+      </p>
+    </form>
+  </div>
+</section>
+{% if messages %}
+  {% for message in messages %}
+    {% if message.level_tag == 'success' and message.extra_tags == 'interesse_adicionado' %}
+      <div id="alert" class="alert">{{ message }}</div>
+    {% endif %}
+    {% if message.level_tag == 'error' and message.extra_tags == 'erro_interesse' %}
+      <div id="alert" class="alert" style="background-color: #f14668">{{ message }}</div>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+<script>
+  window.onload = function()  {
+    if (document.getElementById("alert")) {
+      showAlert()
+    }
+  }
+
+  function showAlert() {
+    var alertBox = document.getElementById("alert");
+
+    alertBox.classList.add("show");
+    setTimeout(function() {
+      alertBox.classList.remove("show");
+    }, 5000);
+  }
+
+
+</script>
+{% endblock %}

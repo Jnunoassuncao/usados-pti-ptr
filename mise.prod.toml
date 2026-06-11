@@ -1,0 +1,57 @@
+[tools]
+python = "3.13"
+uv = "latest"   # Gestor de projeto do Python
+
+[settings]
+experimental = true        # Necessário para o ficheiro lock
+pipx.uvx = true            # Usar uv em vez do pip para instalar pacotes (uv é muito mais rápido)
+python.uv_venv_auto = true # Ativar automaticamente um ambiente virtual Python
+python.compile = false
+
+[env]
+DJANGO_SECRET_KEY = "{{exec(command='gcloud secrets versions access latest --secret=DJANGO_SECRET_KEY --quiet', cache_duration='1d')}}"
+DEBUG = "false"
+ALLOWED_HOSTS = "www.usados.live,usados.live"
+DATABASE_URL = "{{exec(command='gcloud secrets versions access latest --secret=DATABASE_URL --quiet', cache_duration='1d')}}"
+DJANGO_SETTINGS_MODULE = "usados.settings"
+AUTH0_DOMAIN = "{{exec(command='gcloud secrets versions access latest --secret=AUTH0_DOMAIN --quiet', cache_duration='1d')}}"
+AUTH0_API_AUDIENCE = "{{exec(command='gcloud secrets versions access latest --secret=AUTH0_API_AUDIENCE --quiet', cache_duration='1d')}}"
+AUTH0_CLIENT_ID = "{{exec(command='gcloud secrets versions access latest --secret=AUTH0_CLIENT_ID --quiet', cache_duration='1d')}}"
+AUTH0_CLIENT_SECRET = "{{exec(command='gcloud secrets versions access latest --secret=AUTH0_CLIENT_SECRET --quiet', cache_duration='1d')}}"
+STRIPE_SECRET_KEY = "{{exec(command='gcloud secrets versions access latest --secret=STRIPE_SECRET_KEY --quiet', cache_duration='1d')}}"
+STRIPE_PUBLISHABLE_KEY = "{{exec(command='gcloud secrets versions access latest --secret=STRIPE_PUBLISHABLE_KEY --quiet', cache_duration='1d')}}"
+DJANGO_SUPERUSER_NOME_UTILIZADOR = "{{exec(command='gcloud secrets versions access latest --secret=DJANGO_SUPERUSER_NOME_UTILIZADOR --quiet', cache_duration='1d')}}"
+DJANGO_SUPERUSER_EMAIL = "{{exec(command='gcloud secrets versions access latest --secret=DJANGO_SUPERUSER_EMAIL --quiet', cache_duration='1d')}}"
+DJANGO_SUPERUSER_PASSWORD = "{{exec(command='gcloud secrets versions access latest --secret=DJANGO_SUPERUSER_PASSWORD --quiet', cache_duration='1d')}}"
+
+
+[tasks.sync-env]
+description = "Setup do ambiente Python"
+run = "uv sync --no-default-groups --group prod --frozen"
+sources = ['pyproject.toml', 'uv.lock', 'mise.prod.toml']
+outputs = ['.venv/Lib/site-packages/**/*.py']
+
+[tasks.server]
+description = "Correr servidor web"
+run = "uv run hypercorn --bind '0.0.0.0:8000' --user 3103333199 --group 3103333199 usados.asgi:application"
+
+[tasks.check-server]
+description = "Verificar se existe problemas no projeto antes de fazer deploy em produção"
+run = "uv run manage.py check --deploy"
+
+[tasks.migrate]
+description = "Verificar, criar e aplicar migrações conforme necessário"
+run = '''
+#!/usr/bin/env bash
+# Verificar se existem migrações pendentes
+if uv run manage.py showmigrations | grep -q '[ ]'; then
+  echo "Aplicando migrações..."
+  uv run manage.py migrate --noinput
+else
+  echo "Não há migrações para aplicar."
+fi
+'''
+
+[tasks.collectstatic]
+description = "Recolher ficheiros estáticos do Django para o diretório assets"
+run = "uv run manage.py collectstatic --noinput"

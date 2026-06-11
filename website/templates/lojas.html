@@ -1,0 +1,57 @@
+{% extends 'base_generic.html' %}
+{% load static %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'css/leaflet.css' %}">
+  <script type="importmap">
+    {
+        "imports": {
+            "leaflet": "{% static 'js/leaflet.js' %}"
+        }
+    }
+  </script>
+  <style>
+    #map {
+        height: 600px;
+        width: 100%;
+    }
+  </style>
+{% endblock %}
+{% block content %}
+  <h1>
+    <strong>Mapa de Lojas</strong>
+  </h1>
+  <br>
+  <div id="map"></div>
+  <script type="module">
+    import { Map, TileLayer, Marker } from 'leaflet';
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const map = new Map('map').setView([39.529, -8.119], 7);
+
+      new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(map);
+
+      const lojas = JSON.parse('{{ lojas_json|safe }}');
+
+      if (!lojas || lojas.length == 0) {
+        console.log("No store data to display on the map.");
+      }
+      lojas.forEach(function(loja) {
+        const lat = parseFloat(loja.latitude);
+        const lon = parseFloat(loja.longitude);
+
+        if (isNaN(lat) || isNaN(lon)) {
+          console.warn(`Invalid coordinates for store ${loja.pk || loja.nome}:`, loja.latitude, loja.longitude);
+        }
+
+        let popupContent = `<b>${ loja.nome || 'Nome Indisponível' }</b><br>`;
+        popupContent += `${loja.endereco__rua}, ${loja.endereco__numero}<br>${loja.endereco__codigo_postal} ${loja.endereco__cidade}, ${loja.endereco__distrito} <br><br>`;
+        popupContent += `<b>Contacto:</b> ${loja.contacto}<br>`;
+        popupContent += `<b>Email:</b> ${loja.email}<br>`;
+
+        new Marker([lat, lon])
+          .addTo(map)
+          .bindPopup(popupContent);
+      });
+    });
+  </script>
+{% endblock %}

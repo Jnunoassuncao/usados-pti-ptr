@@ -1,0 +1,329 @@
+{% extends "base_generic.html" %}
+{% block content %}
+  <style>
+    #org-grid .column {              /* cada coluna passa a ser flexível */
+      display: flex;
+    }
+
+    .org-card {                      /* cartão estica até ao fundo da coluna */
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    .org-card .card-content {        /* conteúdo cresce para ocupar espaço disponível */
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .org-card .has-text-centered:last-child { /* botão de doar “cola” no fundo */
+      margin-top: auto;
+    }
+    .org-logo{max-width:72px;max-height:72px;object-fit:contain;}
+    .tag-mission{font-size:.75rem;}
+
+    /* ---- estilo dos modais ---- */
+    .modal-card{border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2);}
+    .modal-card-head,.modal-card-foot{background:#f5f5f5;}
+    .modal-card-title{font-weight:600;font-size:1.25rem;}
+    .modal .button.is-success{background:#48c78e;border-color:transparent;}
+    .modal .button.is-success:hover{background:#3ec487;}
+    .modal .button.is-link{background:#3273dc;color:#fff;}
+    .modal .delete{background:#ff3860;color:#fff;}
+    .modal-card-body .field+.field{margin-top:1rem;}
+    .modal .modal-card-foot .button+.button{margin-left:.5rem;}
+  </style>
+  <section class="section">
+    <!-- Modal Doação -->
+    <div class="modal" id="modal-doar">
+      <div class="modal-background" onclick="fecharModalDoar()"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title">💝 Doar Equipamento</p>
+          <button class="delete" aria-label="Fechar" onclick="fecharModalDoar()"></button>
+        </header>
+        <section class="modal-card-body">
+          <form id="form-doacao">
+            <div class="field">
+              <label class="label">Organização</label>
+              <div class="control">
+                <input id="input-org" class="input" type="text" readonly>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">Tipo de Equipamento</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select id="input-equipamento" onchange="onTipoEquipamentoChange()"></select>
+                </div>
+              </div>
+            </div>
+            <!-- campo extra apenas para “Outro” -->
+            <div class="field" id="field-custom-tipo" style="display:none;">
+              <label class="label">Especificar tipo</label>
+              <div class="control">
+                <input id="input-tipo-custom"
+                       class="input"
+                       type="text"
+                       placeholder="Digite o tipo de equipamento">
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">Quantidade</label>
+              <div class="control">
+                <input id="input-quantidade" class="input" type="number" min="1" required>
+              </div>
+            </div>
+          </form>
+        </section>
+        <footer class="modal-card-foot is-justify-content-space-between">
+          <button class="button is-success" onclick="submeterDoacao()">
+            <i class="fas fa-gift mr-1"></i> Doar
+          </button>
+          <button class="button" onclick="fecharModalDoar()">
+            <i class="fas fa-times mr-1"></i> Cancelar
+          </button>
+        </footer>
+      </div>
+    </div>
+    <!-- Modal Confirmação -->
+    <div class="modal" id="modal-confirmacao">
+      <div class="modal-background" onclick="fecharModalConfirmacao()"></div>
+      <div class="modal-card">
+        <header class="modal-card-head">
+          <p class="modal-card-title">✅ Doação Concluída</p>
+          <button class="delete" aria-label="Fechar" onclick="fecharModalConfirmacao()"></button>
+        </header>
+        <section class="modal-card-body">
+          <p id="msg-confirmacao"
+             class="has-text-centered has-text-success is-size-5 has-text-weight-semibold"></p>
+        </section>
+        <footer class="modal-card-foot is-justify-content-center">
+          <button class="button is-link" onclick="fecharModalConfirmacao()">
+            <i class="fas fa-check mr-1"></i> Fechar
+          </button>
+        </footer>
+      </div>
+    </div>
+    <!-- Lista de Organizações -->
+    <div class="container">
+      <h1 class="title is-3 has-text-centered mb-5">Organizações Parceiras</h1>
+      <div id="org-grid" class="columns is-multiline"></div>
+    </div>
+  </section>
+  <!-- JavaScript -->
+  <script>
+    /* ---- util ---- */
+    const getCookie = name => {
+      const v = `; ${document.cookie}`.split(`; ${name}=`); return v.length === 2 ? v.pop().split(';').shift() : null;
+    };
+
+    /* ---- dados carregados ---- */
+    let necessidadesDetalhadasPorOrg = new Map();
+
+    /* ---- construir cards ---- */
+    const cardHTML = (org, necessidades, projeto) => {
+      const logo = org.logo ?? 'https://via.placeholder.com/72';
+      const tags = necessidades.length
+        ? necessidades.map(n => {
+            const tipo = n.ficha_equipamento ? n.ficha_equipamento.tipo : n.tipo_texto;
+            return `<span class="tag is-info is-light mr-1 mb-1">${tipo} (${n.quantidade})</span>`;
+          }).join('')
+        : '<span class="has-text-grey is-size-7">Sem necessidades registadas</span>';
+
+      return `
+        <div class="column is-4-desktop is-6-tablet">
+          <div class="card org-card" data-org="${org.id}" data-projeto="${projeto ? projeto.id : ''}" data-nome="${org.nome}">
+            <div class="card-content">
+              <div class="media">
+                <figure class="media-left">
+                  <img src="${logo}" class="org-logo" alt="">
+                </figure>
+                <div class="media-content">
+                  <p class="title is-5 mb-1">${org.nome}</p>
+                  <p class="tag is-primary is-light tag-mission">${org.area_atuacao}</p>
+                  <p class="is-size-7 has-text-grey">NIPC ${org.nipc}</p>
+                </div>
+              </div>
+              <div class="content mt-3">${org.descricao ?? ''}</div>
+              <div class="is-size-7 mb-2">
+                <span class="mr-3"><i class="fas fa-phone"></i> ${org.contacto}</span>
+                <span><i class="fas fa-envelope"></i> ${org.email}</span>
+              </div>
+              <nav class="level is-mobile mb-3">
+                <div class="level-left">
+                  <div class="level-item">
+                    <i class="fas fa-map-marker-alt mr-1"></i>
+                    ${org.endereco.rua} ${org.endereco.numero}, ${org.endereco.cidade}
+                  </div>
+                </div>
+              </nav>
+              <div class="mb-2">
+                <p class="has-text-weight-semibold is-size-7 mb-1">Necessidades actuais</p>
+                ${tags}
+              </div>
+              <div class="has-text-centered">
+                <button class="button is-link is-fullwidth" onclick="abrirModalDoar(this)">
+                  Doar para esta organização
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    /* ---- preencher grid ---- */
+    const preencherOrganizacoes = () => {
+      fetch('listar_organizacoes/', {
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        credentials: 'same-origin'
+      })
+      .then(r => { if (r.redirected) { window.location = r.url; throw ''; } return r.json(); })
+      .then(({ organizacoes, projetos }) => {
+        necessidadesDetalhadasPorOrg.clear();
+        projetos.forEach(p => {
+          const list = necessidadesDetalhadasPorOrg.get(p.organizacao.id) || [];
+          list.push(...p.necessidades);
+          necessidadesDetalhadasPorOrg.set(p.organizacao.id, list);
+        });
+
+        document.getElementById('org-grid').innerHTML =
+          organizacoes.map(org => cardHTML(
+            org,
+            necessidadesDetalhadasPorOrg.get(org.id) ?? [],
+            projetos.find(p => p.organizacao.id === org.id)
+          )).join('');
+      })
+      .catch(() => { document.getElementById('org-grid').innerHTML =
+        '<p class="has-text-danger">Erro ao carregar as organizações.</p>'; });
+    };
+
+    /* ---- modal doar ---- */
+    function abrirModalDoar(btn){
+      const card = btn.closest('.org-card');
+      const orgId = +card.dataset.org;
+      const orgNome = card.dataset.nome;
+
+      document.getElementById('input-org').value = orgNome;
+      document.getElementById('input-org').dataset.id = orgId;
+
+      /* monta o select com necessidades + “Outro” */
+      const necessidades = necessidadesDetalhadasPorOrg.get(orgId) || [];
+      const select = document.getElementById('input-equipamento');
+      const necessidadesOptions = necessidades.map(n => `
+          <option value="${n.id}" data-tipo="${n.ficha_equipamento ? 'ficha' : 'texto'}">
+            ${n.ficha_equipamento ? n.ficha_equipamento.tipo : n.tipo_texto} (${n.quantidade})
+          </option>`).join('');
+      select.innerHTML = necessidadesOptions +
+                         '<option value="outro" data-tipo="texto">Outro</option>';
+
+      /* estado inicial */
+      select.value = necessidades.length ? necessidades[0].id : 'outro';
+      onTipoEquipamentoChange();             // mostra/esconde campo custom
+      document.getElementById('input-quantidade').value = '1';
+      document.getElementById('modal-doar').classList.add('is-active');
+    }
+
+    /* mostra campo extra quando o utilizador escolhe “Outro” */
+    function onTipoEquipamentoChange(){
+      const isOutro = document.getElementById('input-equipamento').value === 'outro';
+      document.getElementById('field-custom-tipo').style.display = isOutro ? 'block' : 'none';
+      ajustarMaxQuantidade();
+    }
+
+    function ajustarMaxQuantidade(){
+      const select = document.getElementById('input-equipamento');
+      const isOutro = select.value === 'outro';
+      const inputQtd = document.getElementById('input-quantidade');
+      const btnDoar = document.querySelector('#modal-doar .button.is-success');
+
+      if (isOutro){
+        inputQtd.removeAttribute('max');
+        inputQtd.disabled = false;
+        btnDoar.disabled = false;
+        return;
+      }
+
+      const orgId = +document.getElementById('input-org').dataset.id;
+      const necessidade = (necessidadesDetalhadasPorOrg.get(orgId) || [])
+        .find(n => n.id == select.value);
+
+      if (!necessidade || necessidade.quantidade === 0){
+        inputQtd.value = 0; inputQtd.disabled = true; btnDoar.disabled = true; return;
+      }
+      inputQtd.max = necessidade.quantidade;
+      if (+inputQtd.value > necessidade.quantidade) inputQtd.value = 1;
+      inputQtd.disabled = false; btnDoar.disabled = false;
+    }
+
+    const fecharModalDoar = () => {
+      document.getElementById('modal-doar').classList.remove('is-active');
+      document.getElementById('form-doacao').reset();
+      document.getElementById('field-custom-tipo').style.display = 'none';
+      document.getElementById('input-quantidade').removeAttribute('max');
+    };
+
+    /* ---- modal confirmação ---- */
+    const abrirModalConfirmacao = msg => {
+      document.getElementById('msg-confirmacao').textContent = msg;
+      document.getElementById('modal-confirmacao').classList.add('is-active');
+    };
+    const fecharModalConfirmacao = () => document
+      .getElementById('modal-confirmacao').classList.remove('is-active');
+
+    /* ---- submeter doação ---- */
+    function submeterDoacao(){
+      const select = document.getElementById('input-equipamento');
+      const isOutro = select.value === 'outro';
+      const quantidade = +document.getElementById('input-quantidade').value;
+      const customTipo = document.getElementById('input-tipo-custom').value.trim();
+
+      if (quantidade <= 0){ alert('Quantidade inválida'); return; }
+      if (isOutro && !customTipo){ alert('Indique o tipo de equipamento'); return; }
+
+      const card = document.querySelector(`.org-card[data-nome="${document.getElementById('input-org').value}"]`);
+      const projetoId = card.dataset.projeto; if (!projetoId){ alert('Projeto não encontrado'); return; }
+
+      let tipoTexto = null, fichaId = null;
+      if (!isOutro){
+        const orgId = +card.dataset.org;
+        const necessidade = (necessidadesDetalhadasPorOrg.get(orgId) || [])
+          .find(n => n.id == select.value);
+        if (!necessidade || quantidade > necessidade.quantidade){
+          alert('Quantidade não permitida'); return;
+        }
+        (select.options[select.selectedIndex].dataset.tipo === 'texto')
+          ? tipoTexto = necessidade.tipo_texto
+          : fichaId  = necessidade.ficha_equipamento.id;
+      } else {
+        tipoTexto = customTipo;
+      }
+
+      fetch('criar_doacao/', {
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json',
+          'X-CSRFToken':getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          projeto_id:+projetoId,
+          quantidade,
+          tipo_texto:tipoTexto,
+          ficha_equipamento:fichaId
+        })
+      })
+      .then(r => { if (!r.ok) throw ''; return r.json(); })
+      .then(() => {
+        fecharModalDoar();
+        abrirModalConfirmacao(`Obrigado pela doação de ${quantidade}× ${tipoTexto || select.options[select.selectedIndex].text.split('(')[0].trim()}!`);
+        preencherOrganizacoes();
+      })
+      .catch(() => alert('Falha ao enviar doação'));
+    }
+
+    document.addEventListener('DOMContentLoaded', preencherOrganizacoes);
+  </script>
+{% endblock %}

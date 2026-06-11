@@ -1,0 +1,175 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <style>
+  .cart-container {
+    display: flex;
+    gap: 2rem;
+    margin-top: 3rem;
+    flex-wrap: wrap;
+  }
+
+  .cart-left {
+    flex: 2;
+    border: 2px dashed #ccc;
+    border-radius: 10px;
+    min-height: 300px;
+    padding: 3rem;
+    text-align: center;
+  }
+
+  .cart-left i {
+    font-size: 3rem;
+    color: #bbb;
+  }
+
+  .cart-right {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #eaeaea;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 0 5px rgba(0,0,0,0.05);
+  }
+
+  .cart-right h2 {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .total {
+    color: var(--accent);
+    font-size: 1.3rem;
+    font-weight: bold;
+  }
+
+  .buy-button {
+    width: 100%;
+    padding: 1rem;
+    border-radius: 30px;
+    background-color: #00d1b2;
+    color: white;
+    font-weight: bold;
+    border: none;
+    margin-top: 1rem;
+  }
+
+
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+  }
+
+  .item-box {
+    background: #f9f9f9;
+    border-radius: 10px;
+    padding: 1rem;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .item-box:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  </style>
+  <div class="container">
+    <h1 class="section-title">Venda</h1>
+    <form method="get" action="{% url 'lista_equipamentos_empregados' %}">
+      <button class="btn-voltar">← Voltar</button>
+    </form>
+    <div class="cart-container">
+      <!-- ESQUERDA -->
+      <div class="cart-left">
+        {% if equipamentos_venda_lista %}
+          {% for eq in equipamentos_venda_lista %}
+            <div class="box item-box"
+                 style="display: flex;
+                        gap: 1rem;
+                        margin-bottom: 1rem">
+              {% if eq.ficha_equipamento.equipamento_imagem %}
+                <img src="{{ eq.ficha_equipamento.equipamento_imagem.url }}"
+                     alt="Imagem"
+                     style="width: 100px;
+                            height: auto;
+                            object-fit: contain;
+                            border: 1px solid #ddd;
+                            border-radius: 8px" />
+              {% endif %}
+              <div style="flex: 1;">
+                <p>
+                  <strong>{{ eq.ficha_equipamento.marca }} {{ eq.ficha_equipamento.modelo }} ({{ eq.ficha_equipamento.tipo }})</strong>
+                </p>
+                <p>
+                  <strong>Estado:</strong> {{ eq.estado_conservacao }}
+                </p>
+                <button class="remove-item-btn"
+                        data-id="{{ eq.id }}"
+                        style="margin-top: 10px;
+                               background-color: #f44336;
+                               color: white;
+                               border: none;
+                               padding: 6px 10px;
+                               border-radius: 5px;
+                               cursor: pointer">Remover</button>
+                <p>Preço: €{{ eq.preco_final }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <i class="fas fa-shopping-cart mb-3"></i>
+          <h2 class="title is-5 has-text-grey">Venda vazia</h2>
+        {% endif %}
+      </div>
+      <!-- DIREITA -->
+      <div class="cart-right">
+        <h2>Resumo da encomenda</h2>
+        <div class="summary-line">
+          <span>Artigos</span>
+          <span id="total_artigos" class="has-text-grey">{{ total_artigos }}</span>
+        </div>
+        <hr>
+        <div class="summary-line">
+          <strong>Total</strong>
+          <span class="total">€{{ carrinho_total }}</span>
+        </div>
+        <form method="post" action="{% url 'empregado_efetuar_venda' %}">
+          {% csrf_token %}
+          <button class="buy-button">
+            <i class="fas fa-shopping-cart"></i> FINALIZAR VENDA
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".remove-item-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const equipamentoId = btn.getAttribute("data-id");
+
+        fetch("{% url 'remover_equipamento_venda_empregado' %}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}",
+          },
+          body: JSON.stringify({ equipamento_id: equipamentoId })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.sucesso) {
+
+            btn.closest(".item-box").remove();
+
+            location.reload();
+          }
+        });
+      });
+    });
+  });
+  </script>
+{% endblock %}

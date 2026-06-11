@@ -1,0 +1,275 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <section class="section">
+    <form method="POST"
+          action="{% url 'venda' %}"
+          enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="container">
+        <h1 class="title is-3 mb-6">Venda o seu equipamento</h1>
+        <!-- Escolher Ficha Existente -->
+        <div class="box mb-5">
+          <h2 class="title is-5 mb-4">1. Escolha o modelo do seu equipamento</h2>
+          {% if fichas %}
+            <div class="field">
+              <label class="label">Selecionar Ficha do Catálogo</label>
+              <div class="control">
+                <div class="select is-fullwidth">
+                  <select name="ficha_catalogo" id="fichaCatalogoSelect">
+                    <option value="">-- Escolher ficha --</option>
+                    {% for ficha in fichas %}
+                      <option value="{{ ficha.id }}"
+                              data-marca="{{ ficha.marca }}"
+                              data-modelo="{{ ficha.modelo }}"
+                              data-tipo="{{ ficha.tipo }}"
+                              data-ano_lancamento="{{ ficha.ano_lancamento }}"
+                              {% if ficha.equipamento_imagem %} data-imagem="{{ ficha.equipamento_imagem.url }}" {% else %} data-imagem="" {% endif %}>
+                        {{ ficha.marca }} {{ ficha.modelo }} ({{ ficha.ano_lancamento }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <p class="help">Se o modelo não existir, preencha manualmente abaixo.</p>
+            </div>
+          {% else %}
+            <p class="has-text-danger">Nenhuma ficha disponível no catálogo. Preencha manualmente abaixo.</p>
+          {% endif %}
+        </div>
+        <!-- Inserir Ficha Manualmente -->
+        <div class="box mb-5">
+          <h2 class="title is-5 mb-4">2. Ou insira os dados do equipamento manualmente</h2>
+          <div class="columns is-multiline">
+            <div class="column is-3">
+              <div class="field">
+                <label class="label">Marca</label>
+                <div class="control">
+                  <input class="input"
+                         type="text"
+                         name="marca"
+                         id="marcaInput"
+                         placeholder="Ex: Dell" />
+                </div>
+              </div>
+            </div>
+            <div class="column is-3">
+              <div class="field">
+                <label class="label">Modelo</label>
+                <div class="control">
+                  <input class="input"
+                         type="text"
+                         name="modelo"
+                         id="modeloInput"
+                         placeholder="Ex: XPS 13" />
+                </div>
+              </div>
+            </div>
+            <div class="column is-3">
+              <div class="field">
+                <label class="label">Ano de Lançamento</label>
+                <div class="control">
+                  <input class="input"
+                         type="number"
+                         name="ano_lancamento"
+                         id="anoLancamentoInput"
+                         placeholder="Ex: 2021" />
+                </div>
+              </div>
+            </div>
+            <div class="column is-3">
+              <div class="field">
+                <label class="label">Tipo</label>
+                <div class="control">
+                  <input class="input"
+                         type="text"
+                         name="tipo"
+                         id="tipoInput"
+                         placeholder="Ex: Portátil" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Estado, Preço, Foto -->
+        <div class="box">
+          <h2 class="title is-5 mb-4">3. Detalhes do seu equipamento</h2>
+          <div class="columns is-vcentered">
+            <div class="column is-6">
+              <div class="field">
+                <label class="label">Estado</label>
+                <div class="control">
+                  <div class="select is-fullwidth">
+                    <select name="estado_conservacao" id="estado_conservacao">
+                      <option value="">-- Escolher --</option>
+                      <option value="novo">Novo</option>
+                      <option value="usado">Usado</option>
+                      <option value="danificado">Danificado</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="field mt-4">
+                <label class="label">Preço pretendido (€)</label>
+                <div class="control">
+                  <input class="input"
+                         type="number"
+                         name="preco"
+                         id="precoInput"
+                         placeholder="Ex: 350" />
+                </div>
+              </div>
+            </div>
+            <div class="column is-6 has-text-centered">
+              <label class="label">Fotografia do equipamento</label>
+              <div id="imagemFichaContainer"
+                   class="mb-4"
+                   style="display: flex;
+                          justify-content: center">
+                <img id="imagemFicha"
+                     src=""
+                     alt="Imagem do equipamento"
+                     style="width: 300px;
+                            height: 200px;
+                            border-radius: 12px;
+                            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+                            display: none;
+                            object-fit: contain" />
+              </div>
+              <div class="field" id="uploadField">
+                <div class="control">
+                  <input class="input is-hidden"
+                         type="file"
+                         name="imagem_upload"
+                         id="imagemUploadInput"
+                         accept="image/*" />
+                  <label for="imagemUploadInput"
+                         class="button is-dark"
+                         style="width: 300px;
+                                margin: 0 auto;
+                                display: inline-block;
+                                cursor: pointer;
+                                border-radius: 8px">Escolher fotografia</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Submissão -->
+        <div class="field is-grouped is-justify-content-end mt-5">
+          <div class="control">
+            <button id="submitButton" class="button is-link" disabled>Submeter Proposta</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </section>
+  <script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const selectFicha = document.getElementById("fichaCatalogoSelect");
+    const marcaInput = document.getElementById("marcaInput");
+    const modeloInput = document.getElementById("modeloInput");
+    const anoLancamentoInput = document.getElementById("anoLancamentoInput");
+    const tipoInput = document.getElementById("tipoInput");
+    const imagemFicha = document.getElementById("imagemFicha");
+    const imagemUploadInput = document.getElementById("imagemUploadInput");
+    const uploadField = document.getElementById("uploadField");
+    const estadoSelect = document.getElementById("estado_conservacao");
+    const precoInput = document.getElementById("precoInput");
+    const submitButton = document.getElementById("submitButton");
+
+    function updateImagePreview(src) {
+      if (src) {
+        imagemFicha.src = src;
+        imagemFicha.style.display = "block";
+      } else {
+        imagemFicha.src = "";
+        imagemFicha.style.display = "none";
+      }
+    }
+
+    selectFicha.addEventListener("change", function() {
+      const selectedOption = this.options[this.selectedIndex];
+      if (!selectedOption.value) {
+        marcaInput.value = "";
+        modeloInput.value = "";
+        tipoInput.value = "";
+        anoLancamentoInput.value = "";
+        updateImagePreview(null);
+        uploadField.style.display = "block";
+        imagemUploadInput.value = "";
+        return;
+      }
+
+      marcaInput.value = selectedOption.getAttribute("data-marca") || "";
+      modeloInput.value = selectedOption.getAttribute("data-modelo") || "";
+      anoLancamentoInput.value = selectedOption.getAttribute("data-ano_lancamento") || "";
+      tipoInput.value = selectedOption.getAttribute("data-tipo") || "";
+
+      const imgUrl = selectedOption.getAttribute("data-imagem");
+      updateImagePreview(imgUrl);
+      uploadField.style.display = "none";
+      imagemUploadInput.value = "";
+    });
+
+    imagemUploadInput.addEventListener("change", function() {
+      if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          updateImagePreview(e.target.result);
+          checkRequiredFields();
+        }
+        reader.readAsDataURL(this.files[0]);
+      } else {
+        updateImagePreview(null);
+        checkRequiredFields();
+      }
+    });
+
+    function checkRequiredFields() {
+      const fichaSelecionada = selectFicha.value;
+      const marca = marcaInput.value.trim();
+      const modelo = modeloInput.value.trim();
+      const tipo = tipoInput.value.trim();
+      const estado = estadoSelect.value;
+      const preco = precoInput.value.trim();
+      const precoValido = parseFloat(preco) > 0;
+      const imagemSrc = imagemFicha.src;
+      const imagemVisivel = imagemFicha.style.display !== "none";
+
+      const dadosManuaisPreenchidos = marca && modelo && tipo;
+      const imagemPresente = imagemVisivel && imagemSrc;
+
+      const isValid =
+        estado &&
+        preco &&
+        precoValido &&
+        (fichaSelecionada || dadosManuaisPreenchidos) &&
+        (
+          fichaSelecionada || // se escolheu ficha, imagem já está garantida
+          (!fichaSelecionada && imagemPresente) // se não escolheu ficha, tem que haver upload
+        );
+
+      submitButton.disabled = !isValid;
+    }
+
+    [
+      estadoSelect,
+      precoInput,
+      selectFicha,
+      marcaInput,
+      modeloInput,
+      tipoInput,
+      anoLancamentoInput
+    ].forEach((field) => {
+      field.addEventListener("input", checkRequiredFields);
+      field.addEventListener("change", checkRequiredFields);
+    });
+
+    imagemUploadInput.addEventListener("change", checkRequiredFields);
+
+    // Estado inicial
+    uploadField.style.display = !selectFicha.value ? "block" : "none";
+    checkRequiredFields();
+  });
+  </script>
+{% endblock %}

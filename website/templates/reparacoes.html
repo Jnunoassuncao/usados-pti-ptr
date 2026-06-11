@@ -1,0 +1,176 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <h1 class="title is-3 mb-6">
+    <strong>Fazer Pedido de reparação</strong>
+  </h1>
+  <br>
+  <form method="post" action="{% url 'reparacoes' %}" class="box">
+    {% csrf_token %}
+    <div class="field">
+      <label class="label" for="modelo">Modelo do Equipamento</label>
+      <div class="control">
+        <input class="input"
+               type="text"
+               id="modelo"
+               name="modelo"
+               placeholder="Insira o modelo do equipamento"
+               required>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label" for="marca">Marca do Equipamento</label>
+      <div class="control">
+        <input class="input"
+               type="text"
+               id="marca"
+               name="marca"
+               placeholder="Insira a marca do equipamento"
+               required>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label" for="tipo">Tipo do Equipamento</label>
+      <div class="control">
+        <input class="input"
+               type="text"
+               id="tipo"
+               name="tipo"
+               placeholder="Insira o tipo do equipamento"
+               required>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label" for="descricao_problema">Descrição do Problema</label>
+      <div class="control">
+        <textarea class="textarea"
+                  id="descricao_problema"
+                  name="descricao_problema"
+                  placeholder="Descreva o problema do equipamento"
+                  rows="4"
+                  required></textarea>
+      </div>
+    </div>
+    <br>
+    <div class="control">
+      <button type="submit" class="button is-primary">Fazer Reparação</button>
+    </div>
+  </form>
+  <br>
+  <h1>
+    <strong>Pedidos de Reparação</strong>
+  </h1>
+  <br>
+  {% if reparacoes %}
+    <ul>
+      {% for reparacao in reparacoes %}
+        <li style="border: 1px solid #ccc;
+                   padding: 20px;
+                   border-radius: 10px;
+                   background-color: #f9f9f9;
+                   margin-bottom: 10px">
+          <p>
+            <strong>Cliente:</strong> {{ reparacao.cliente.nome_completo }} ({{ reparacao.cliente.contacto }})
+          </p>
+          <p>
+            <strong>Marca:</strong> {{ reparacao.marca }}
+          </p>
+          <p>
+            <strong>Modelo:</strong> {{ reparacao.modelo }}
+          </p>
+          <p>
+            <strong>Tipo:</strong> {{ reparacao.tipo }}
+          </p>
+          <p>
+            <strong>Descrição do Problema:</strong> {{ reparacao.descricao_problema }}
+          </p>
+          <p>
+            <strong>Data do Pedido:</strong> {{ reparacao.data_criacao|date:"d/m/Y" }}
+          </p>
+          <p>
+            <strong>Estado:</strong> {{ reparacao.estado }}
+          </p>
+          <br>
+          {% if reparacao.concluido %}
+            <form method="post" action="{% url 'resgatar_equipamento' reparacao.id %}">
+              {% csrf_token %}
+              <button type="submit" class="button is-success">Resgatar Equipamento</button>
+            </form>
+          {% endif %}
+          <br>
+          {% if reparacao.diagnostico %}
+            <button class="button is-info" onclick="mostrarDetalhes({{ reparacao.id }})">Ver Detalhes</button>
+            <div id="detalhes-{{ reparacao.id }}"
+                 style="display: none;
+                        margin-top: 10px">
+              <p>
+                <strong>Diagnóstico:</strong> {{ reparacao.diagnostico|default:"Não definido" }}
+              </p>
+              <p>
+                <strong>Peças a Substituir:</strong> {{ reparacao.pecas_substituir|default:"Não definido" }}
+              </p>
+              <p>
+                <strong>Custo da Reparação:</strong> {{ reparacao.custo_reparacao|default:"Não definido" }} €
+              </p>
+              <p>
+                <strong>Empregado:</strong> {{ reparacao.empregado.nome_completo|default:"Não atribuído" }}
+              </p>
+              <p>
+                <strong>Loja:</strong> {{ reparacao.loja.nome|default:"Não atribuído" }}
+              </p>
+              <br>
+              {% if reparacao.diagnostico and not reparacao.aceito %}
+                <form method="post" action="{% url 'aceitar_reparacao' reparacao.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="button is-danger">Aceitar</button>
+                </form>
+                <br>
+                <form method="post" action="{% url 'recusar_reparacao' reparacao.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="button is-success">Recusar</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <br>
+    <button class="button is-danger" onclick="openCancelReparacoesModal()">Cancelar Pedidos de Reparação</button>
+    <div id="cancel-reparacoes-modal" class="modal">
+      <div class="modal-background"></div>
+      <div class="modal-content">
+        <div class="box">
+          <h2 class="title is-4 has-text-danger">Tem a certeza?</h2>
+          <p>Deseja realmente cancelar todos os pedidos de reparação? Esta ação não pode ser desfeita.</p>
+          <form method="post" action="{% url 'limpar_reparacoes' %}">
+            {% csrf_token %}
+            <div class="field mt-4">
+              <button type="submit" class="button is-danger">Cancelar Pedidos</button>
+              <button type="button"
+                      class="button is-light"
+                      onclick="closeCancelReparacoesModal()">Voltar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <p>Não há pedidos de reparação.</p>
+  {% endif %}
+  <script>
+    function mostrarDetalhes(id) {
+      const detalhes = document.getElementById(`detalhes-${id}`);
+      detalhes.style.display = detalhes.style.display === "none" ? "block" : "none";
+    }
+
+    function openCancelReparacoesModal() {
+      const modal = document.getElementById("cancel-reparacoes-modal");
+      modal.classList.add("is-active");
+    }
+
+    function closeCancelReparacoesModal() {
+      const modal = document.getElementById("cancel-reparacoes-modal");
+      modal.classList.remove("is-active");
+    }
+  </script>
+{% endblock %}

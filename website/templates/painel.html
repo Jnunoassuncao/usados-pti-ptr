@@ -1,0 +1,95 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <style>
+    .admin-dashboard {
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .dashboard-title {
+      font-size: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .dashboard-cards {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .dashboard-card {
+      background: #fff;
+      padding: 1.5rem 2rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      text-align: center;
+      min-width: 180px;
+    }
+
+    .dashboard-card .icon {
+      font-size: 2rem;
+    }
+
+    .dashboard-card .count {
+      font-size: 2rem;
+      font-weight: bold;
+    }
+
+    .dashboard-card .label {
+      font-size: 1rem;
+      color: #555;
+    }
+
+    .dashboard-card:hover {
+      color: dodgerblue;
+    }
+  </style>
+  <section class="admin-dashboard">
+    <h1 class="dashboard-title">Painel de Administração</h1>
+    <div class="dashboard-cards">
+      <a href="{% url 'lista_fichas' %}"
+         style="text-decoration: none;
+                color: inherit">
+        <div class="dashboard-card">
+          <div class="icon">📄</div>
+          <div class="count">{{ total_fichas }}</div>
+          <div class="label">Fichas de Equipamentos</div>
+        </div>
+      </a>
+      <a href="{% url 'lista_equipamentos_empregados' %}"
+         style="text-decoration: none;
+                color: inherit">
+        <div class="dashboard-card">
+          <div class="icon">📦</div>
+          <div class="count">{{ total_equipamentos }}</div>
+          <div class="label">Equipamentos</div>
+        </div>
+      </a>
+      <div class="dashboard-card">
+        <div class="icon">🧑‍🔧</div>
+        <div class="count">{{ total_empregados }}</div>
+        <div class="label">Empregados</div>
+      </div>
+      <div class="dashboard-card">
+        <div class="icon">🧑‍🤝‍🧑</div>
+        <div class="count">{{ total_clientes }}</div>
+        <div class="label">Clientes</div>
+      </div>
+      <a href="{% url 'lista_vendas' %}"
+         style="text-decoration: none;
+                color: inherit">
+        <div class="dashboard-card">
+          <div class="icon">✅</div>
+          <div class="count">{{ total_vendas }}</div>
+          <div class="label">Vendas Totais</div>
+        </div>
+      </a>
+      <div class="dashboard-card">
+        <div class="icon">💶</div>
+        <div class="count">{{ total_valor|floatformat:2 }}€</div>
+        <div class="label">Valor Total</div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

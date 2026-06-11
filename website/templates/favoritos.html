@@ -1,0 +1,97 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <h1 class="title has-text-centered">Favoritos</h1>
+      <hr>
+      {% if equipamentos %}
+        <div class="columns is-multiline" id="interesses-list">
+          {% for equipamento in equipamentos %}
+            <div class="column is-one-third">
+              <div class="card" style="position: relative;">
+                <!-- Ícone remover no canto superior direito -->
+                <button class="delete remove-interest-btn delete-icon"
+                        data-equip-id="{{ equipamento.id }}"
+                        style="position: absolute;
+                               top: 0.75rem;
+                               right: 0.75rem;
+                               z-index: 10"
+                        aria-label="Remover Interesse"></button>
+                <div class="card-content">
+                  <h2>{{ equipamento.marca }} {{ equipamento.modelo }} {{ equipamento.tipo }}</h2>
+                  <img src="{{ MEDIA_URL }}media/{{ equipamento.imagem }} "
+                       alt="Imagem do equipamento"
+                       style="width: 150px;
+                              height: auto;
+                              object-fit: contain" />
+                  <p class="subtitle is-6">Estado: {{ equipamento.estado_conservacao }}</p>
+                  <p class="has-text-weight-semibold">Preço: €{{ equipamento.preco_final }}</p>
+                  <p class="is-size-7 has-text-grey">Disponível desde: {{ equipamento.data_disponibilizacao }}</p>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="has-text-centered">Não existem produtos favoritos.</p>
+      {% endif %}
+    </div>
+  </section>
+  <script>
+document.addEventListener("DOMContentLoaded", function () {
+  const clearInterestsBtn = document.getElementById("clear-interests-btn");
+  const interessesList = document.getElementById("interesses-list");
+
+
+
+  interessesList.addEventListener("click", function(event) {
+    if (event.target.classList.contains("remove-interest-btn")) {
+      const equipId = event.target.getAttribute("data-equip-id");
+      fetch("{% url 'limpar_favoritos' %}", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken"),
+
+        },
+        body: JSON.stringify({ equipamento_id: equipId }),
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Remove o card visualmente
+          const card = event.target.closest(".column");
+          if (card) card.remove();
+
+          // Se ficou vazio, esconde o botão
+          if (interessesList.children.length === 0 && clearInterestsBtn) {
+            clearInterestsBtn.style.display = "none";
+            interessesList.innerHTML = "<p class='has-text-centered'>Não existem produtos favoritos.</p>";
+          }
+        } else {
+          alert(data.error || "Erro ao remover favorito.");
+        }
+      })
+      .catch(error => {
+        console.error("Erro ao remover favorito:", error);
+      });
+    }
+  });
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+      const cookies = document.cookie.split(";");
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.startsWith(name + "=")) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+});
+  </script>
+{% endblock %}

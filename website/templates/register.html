@@ -1,0 +1,96 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <style>
+    .login-container {
+      max-width: 400px;
+      margin: 0 auto;
+      margin-top: 3rem;
+      padding: 2rem;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+    }
+  </style>
+  <!-- Main content -->
+  <main>
+    <section class="section">
+      <div class="login-container box">
+        <h2 class="title is-4 has-text-centered">Registar</h2>
+        {% if erro %}<div class="notification is-danger is-light">{{ erro }}</div>{% endif %}
+        <form action="{% url 'registo' %}" method="post">
+          {% csrf_token %}
+          <!-- Nome -->
+          <div class="field">
+            <label class="label" for="nome_completo">Nome</label>
+            <div class="control has-icons-left">
+              <input class="input"
+                     type="text"
+                     id="nome_completo"
+                     name="nome_completo"
+                     required
+                     placeholder="Nome">
+              <span class="icon is-small is-left">
+                <i class="fas fa-user"></i>
+              </span>
+            </div>
+          </div>
+          <!-- Telemovel -->
+          <div class="field">
+            <label class="label" for="contacto">Contacto</label>
+            <div class="control has-icons-left">
+              <input class="input"
+                     type="tel"
+                     id="contacto"
+                     name="contacto"
+                     placeholder="Contacto"
+                     required>
+              <span class="icon is-small is-left">
+                <i class="fas fa-phone"></i>
+              </span>
+            </div>
+          </div>
+          <!-- Email -->
+          <div class="field">
+            <label class="label" for="email">Email</label>
+            <div class="control has-icons-left">
+              <input class="input"
+                     type="email"
+                     id="email"
+                     name="email"
+                     required
+                     placeholder="Email">
+              <span class="icon is-small is-left">
+                <i class="fas fa-envelope"></i>
+              </span>
+            </div>
+          </div>
+          <!-- Password -->
+          <div class="field">
+            <label class="label" for="password">Password</label>
+            <div class="control has-icons-left">
+              <input class="input"
+                     type="password"
+                     id="password"
+                     name="password"
+                     required
+                     placeholder="Password">
+              <span class="icon is-small is-left">
+                <i class="fas fa-lock"></i>
+              </span>
+            </div>
+          </div>
+          <!-- Botão -->
+          <div class="field mt-5">
+            <div class="control">
+              <button type="submit" class="button is-primary is-fullwidth">Criar Conta</button>
+            </div>
+          </div>
+        </form>
+        <div class="has-text-centered mt-4">
+          <p>Já tens conta?</p>
+          <a href="{% url 'cliente_page' %}"
+             class="button is-dark is-fullwidth mt-2">Entrar</a>
+        </div>
+      </div>
+    </section>
+  </main>
+{% endblock %}

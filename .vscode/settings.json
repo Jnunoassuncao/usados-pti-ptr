@@ -1,0 +1,110 @@
+{
+    // Definições do editor
+    "editor.fontLigatures": true,
+    "editor.guides.bracketPairs": "active",
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4,
+    "editor.renderWhitespace": "trailing",
+    "editor.formatOnSave": true,
+    "files.insertFinalNewline": true,
+    "files.trimFinalNewlines": true,
+    "files.trimTrailingWhitespace": true,
+    "files.eol": "\n",
+    "files.encoding": "utf8",
+    "editor.rulers": [],
+    "files.exclude": {
+        ".ruff_cache": true,
+        ".mypy_cache": true,
+        "**/__pycache__": true,
+        ".venv": true,
+        ".idea": true,
+        ".stubs": true,
+        ".pytest_cache": true
+    },
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+        "mise.dev.toml": "pyproject.toml, biome.jsonc, .taplo.toml, uv.lock, mise.dev.lock, .commitlintrc.json, .yamlfmt.yaml, mise.ci.toml, mise.prod.toml",
+        ".gitconfig": ".gitignore, .gitattributes, .mailmap, .pre-commit-config.yaml",
+        "docker-compose.yml": "Dockerfile",
+        "README.md": "CHANGELOG.md"
+    },
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.rulers": [88]
+    },
+    "[html][django-html]": {
+        "editor.defaultFormatter": "monosans.djlint",
+        "editor.tabSize": 2
+    },
+    "[css][javascript]": {
+        "editor.defaultFormatter": "biomejs.biome",
+        "editor.rulers": [80],
+        "editor.tabSize": 2
+    },
+    "[json][jsonc]": {
+        "editor.defaultFormatter": "biomejs.biome",
+        "files.insertFinalNewline": false
+    },
+    "[markdown]": {
+        "editor.defaultFormatter": "DavidAnson.vscode-markdownlint"
+    },
+    "[toml]": {
+        "editor.defaultFormatter": "tamasfe.even-better-toml",
+        "editor.tabSize": 2
+    },
+    "[yaml]": {
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "[shellscript]": {
+        "editor.defaultFormatter": "foxundermoon.shell-format",
+        "editor.tabSize": 2
+    },
+    "css.validate": false,
+    "json.validate.enable": false,
+    "json.format.enable": false,
+    "git.autofetch": "all",
+
+    // Definições das extensões
+    "autoDocstring.docstringFormat": "google",
+    "biome.lspBin": "/home/vscode/.local/share/mise/installs/biome/latest/biome",
+    "commentAnchors.scrollPosition": "center",
+    "commentAnchors.tags.provideAutoCompletion": false,
+    "conventional-branch.type": ["feature", "fix", "release", "chore"],
+    "conventional-branch.format": "{Type}/{Branch}",
+    "conventionalCommits.promptScopes": false,
+    "conventionalCommits.showNewVersionNotes": false,
+    "conventionalCommits.gitmoji": false,
+    "conventionalCommits.autoCommit": false,
+    "djlint.pythonPath": "/home/vscode/.local/share/mise/installs/pipx-djlint/latest/djlint/bin/python",
+    "djlint.useVenv": false,
+    "djlint.enableLinting": false,
+    "evenBetterToml.formatter.columnWidth": 150,
+    "errorLens.delay": 1000,
+    "mise.configureExtensionsAutomatically": false,
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestEnabled": true,
+    // Ignorar regras de lint em conflito com o formatador (https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules)
+    "ruff.lint.ignore": [
+        "W191",
+        "E111",
+        "E114",
+        "E114",
+        "E117",
+        "D206",
+        "D300",
+        "Q000",
+        "Q001",
+        "Q002",
+        "Q003",
+        "COM812",
+        "COM819",
+        "ERA001"
+    ],
+    "debug.javascript.defaultRuntimeExecutable": {
+        "pwa-node": "/home/vscode/.local/share/mise/shims/node"
+    },
+    "ruff.path": [
+        "/home/vscode/.local/share/mise/installs/ruff/latest/ruff-x86_64-unknown-linux-musl/ruff"
+    ]
+}

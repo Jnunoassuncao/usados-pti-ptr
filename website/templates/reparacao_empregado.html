@@ -1,0 +1,163 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <h1>
+    <strong>Pedidos de Reparação em Espera</strong>
+  </h1>
+  <br>
+  {% if reparacoes_em_espera %}
+    <ul>
+      {% for reparacao in reparacoes_em_espera %}
+        <li style="border: 1px solid #ccc;
+                   padding: 20px;
+                   border-radius: 10px;
+                   background-color: #f9f9f9;
+                   margin-bottom: 10px">
+          <p>
+            <strong>Cliente:</strong> {{ reparacao.cliente.nome_completo }} ({{ reparacao.cliente.contacto }})
+          </p>
+          <p>
+            <strong>Modelo:</strong> {{ reparacao.modelo }}
+          </p>
+          <p>
+            <strong>Marca:</strong> {{ reparacao.marca }}
+          </p>
+          <p>
+            <strong>Tipo:</strong> {{ reparacao.tipo }}
+          </p>
+          <p>
+            <strong>Descrição do Problema:</strong> {{ reparacao.descricao_problema }}
+          </p>
+          <p>
+            <strong>Data do Pedido:</strong> {{ reparacao.data_criacao|date:"d/m/Y" }}
+          </p>
+          <form method="post" action="{% url 'atualizar_reparacao' reparacao.id %}">
+            {% csrf_token %}
+            <div class="field">
+              <label class="label" for="diagnostico">Diagnóstico</label>
+              <div class="control">
+                <textarea class="textarea"
+                          id="diagnostico"
+                          name="diagnostico"
+                          placeholder="Insira o diagnóstico"
+                          rows="3">{{ reparacao.diagnostico }}</textarea>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="pecas_substituir">Peças a Substituir</label>
+              <div class="control">
+                <textarea class="textarea"
+                          id="pecas_substituir"
+                          name="pecas_substituir"
+                          placeholder="Insira as peças a substituir"
+                          rows="3">{{ reparacao.pecas_substituir }}</textarea>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="custo_reparacao">Custo da Reparação</label>
+              <div class="control">
+                <input class="input"
+                       type="number"
+                       step="0.01"
+                       id="custo_reparacao"
+                       name="custo_reparacao"
+                       placeholder="Insira o custo da reparação (€)"
+                       value="{{ reparacao.custo_reparacao }}">
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="loja_id">Selecionar Loja</label>
+              <div class="control">
+                <div class="select">
+                  <select id="loja_id" name="loja_id">
+                    <option value="">Selecione uma loja</option>
+                    {% for loja in lojas %}
+                      <option value="{{ loja.id }}"
+                              {% if reparacao.loja and reparacao.loja.id == loja.id %}selected{% endif %}>
+                        {{ loja.nome }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+            <br>
+            <div class="control">
+              <button type="submit" class="button is-primary">Atualizar Reparação</button>
+            </div>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Não há pedidos de reparação em espera.</p>
+  {% endif %}
+  <br>
+  <h1>
+    <strong>Pedidos de Reparação em Curso</strong>
+  </h1>
+  <br>
+  {% if reparacoes_em_curso %}
+    <ul>
+      {% for reparacao in reparacoes_em_curso %}
+        <li style="border: 1px solid #ccc;
+                   padding: 20px;
+                   border-radius: 10px;
+                   background-color: #f9f9f9;
+                   margin-bottom: 10px">
+          <p>
+            <strong>Cliente:</strong> {{ reparacao.cliente.nome_completo }} ({{ reparacao.cliente.contacto }})
+          </p>
+          <p>
+            <strong>Modelo:</strong> {{ reparacao.modelo }}
+          </p>
+          <p>
+            <strong>Marca:</strong> {{ reparacao.marca }}
+          </p>
+          <p>
+            <strong>Tipo:</strong> {{ reparacao.tipo }}
+          </p>
+          <p>
+            <strong>Descrição do Problema:</strong> {{ reparacao.descricao_problema }}
+          </p>
+          <p>
+            <strong>Data do Pedido:</strong> {{ reparacao.data_criacao|date:"d/m/Y" }}
+          </p>
+          <p>
+            <strong>Diagnóstico:</strong> {{ reparacao.diagnostico|default:"Não definido" }}
+          </p>
+          <p>
+            <strong>Peças a Substituir:</strong> {{ reparacao.pecas_substituir|default:"Não definido" }}
+          </p>
+          <p>
+            <strong>Custo da Reparação:</strong> {{ reparacao.custo_reparacao|default:"Não definido" }} €
+          </p>
+          <p>
+            <strong>Empregado:</strong> {{ reparacao.empregado.nome_completo|default:"Não atribuído" }}
+          </p>
+          <p>
+            <strong>Loja:</strong> {{ reparacao.loja.nome|default:"Não definido" }}
+          </p>
+          <br>
+          {% if reparacao.concluido %}
+            <p class="has-text-warning">
+              <strong>A aguardar resposta do cliente.</strong>
+            </p>
+          {% else %}
+            {% if reparacao.aceito %}
+              <form method="post" action="{% url 'marcar_concluido' reparacao.id %}">
+                {% csrf_token %}
+                <button type="submit" class="button is-success">Marcar como concluído</button>
+              </form>
+            {% else %}
+              <p class="has-text-danger">
+                <strong>A aguardar resposta do cliente.</strong>
+              </p>
+            {% endif %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Não há reparações em curso.</p>
+  {% endif %}
+{% endblock %}

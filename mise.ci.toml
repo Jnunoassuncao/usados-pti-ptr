@@ -1,0 +1,131 @@
+[tools]
+python = "3.13"
+uv = "latest"            # Gestor de projeto do Python
+ruff = "latest"          # Linter e formatador do Python
+"pipx:djlint" = "latest" # Linter e formatador de templates HTML
+biome = "latest"         # Linter e formatador de CSS e JS
+taplo = "latest"         # Linter e formatador de TOML
+actionlint = "latest"    # Linter dos workflows do GitHub
+gitleaks = "latest"      # Verificador de segredos no repositório
+shellcheck = "latest"
+shfmt = "latest"
+yamlfmt = "latest"
+
+[settings]
+experimental = true        # Necessário para o ficheiro lock
+pipx.uvx = true            # Usar uv em vez do pip para instalar pacotes (uv é muito mais rápido)
+python.uv_venv_auto = true # Ativar automaticamente um ambiente virtual Python
+python.compile = false
+
+[env]
+DJANGO_SECRET_KEY = "secret_key"
+DEBUG = true
+DATABASE_URL = "sqlite://:memory:"
+DJANGO_SETTINGS_MODULE = "usados.settings"
+
+
+[tasks.sync-env]
+description = "Setup do ambiente virtual Python em ci"
+run = "uv sync --no-default-groups --group dev --frozen"
+
+[tasks.validate]
+description = "Validar código"
+quiet = true
+run = ["mise leaks", "mise format", "mise lint", "mise test"]
+
+[tasks.leaks]
+description = "Verificar commits do repositório por leaks de chaves"
+run = "gitleaks git --pre-commit --redact --staged --no-banner --log-level warn"
+
+[tasks.lint]
+description = "Verifica a existência de erros e problemas no código"
+quiet = true
+run = """
+#!/usr/bin/env bash
+set -o pipefail
+exit_code=0
+
+mise run lint:ruff || exit_code=1
+mise run lint:mypy || exit_code=1
+mise run lint:djlint || exit_code=1
+mise run lint:biome || exit_code=1
+mise run lint:taplo || exit_code=1
+mise run lint:actionlint || exit_code=1
+mise run lint:shellcheck || exit_code=1
+
+exit $exit_code
+"""
+
+[tasks.format]
+description = "Corrigir a formatação do código"
+quiet = true
+run = """
+#!/usr/bin/env bash
+set -o pipefail
+exit_code=0
+
+mise run format:ruff || exit_code=1
+mise run format:djlint || exit_code=1
+mise run format:biome || exit_code=1
+mise run format:taplo || exit_code=1
+mise run format:yamlfmt || exit_code=1
+mise run format:shfmt || exit_code=1
+
+exit $exit_code
+"""
+
+[tasks.test]
+description = "Correr testes de código"
+run = "pytest"
+
+[tasks."lint:ruff"]
+hide = true
+run = ["ruff check -q"]
+
+[tasks."lint:mypy"]
+hide = true
+run = ["mypy ."]
+
+[tasks."lint:djlint"]
+hide = true
+run = ["djlint website/templates"]
+
+[tasks."lint:biome"]
+hide = true
+run = ["biome lint"]
+
+[tasks."lint:taplo"]
+hide = true
+run = ["RUST_LOG=warn taplo lint"]
+
+[tasks."lint:actionlint"]
+hide = true
+run = ["actionlint"]
+
+[tasks."lint:shellcheck"]
+hide = true
+run = ["shellcheck .github/*.sh .devcontainer/postCreateCommand.sh"]
+
+[tasks."format:ruff"]
+hide = true
+run = ["ruff format"]
+
+[tasks."format:djlint"]
+hide = true
+run = ["djlint website/templates --reformat --quiet --warn"]
+
+[tasks."format:biome"]
+hide = true
+run = ["biome format"]
+
+[tasks."format:taplo"]
+hide = true
+run = ["RUST_LOG=warn taplo fmt"]
+
+[tasks."format:yamlfmt"]
+hide = true
+run = ["yamlfmt ."]
+
+[tasks."format:shfmt"]
+hide = true
+run = ["shfmt -w -i 2 .github/*.sh .devcontainer/postCreateCommand.sh"]

@@ -1,0 +1,208 @@
+{% extends 'empregado.html' %}
+{% block content %}
+  <style>
+    #equipamentos-list {
+      max-width: 1000px;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+
+    #equipamentos-list h2 {
+      text-align: center;
+      margin-bottom: 2rem;
+      font-size: 2rem;
+      color: #333;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      overflow-y: auto;
+      max-height: 300px;
+    }
+
+    thead {
+      background-color: #f5f5f5;
+    }
+
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    tr:nth-child(even) {
+      background-color: #fafafa;
+    }
+
+    tr:hover {
+      background-color: #f0f8ff;
+    }
+
+    .sem-equipamentos {
+      text-align: center;
+      padding: 2rem;
+      color: #777;
+    }
+
+  .cards-container {
+    display: none;
+    max-width: 1000px;
+    margin: 2rem auto;
+    padding: 1rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    background: #fff;
+  }
+
+  .card {
+    display: flex;
+    justify-content: space-between;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .card h3 {
+    margin: 0 0 0.5rem 0;
+  }
+
+  .cards-container.active {
+    display: block;
+  }
+
+
+  table.hidden {
+    display: none;
+  }
+
+  .card img {
+  max-width: 150px;
+  height: auto;
+  object-fit: contain;
+  margin-left: 1rem;
+}
+
+  </style>
+  <div id="equipamentos-list">
+    <h2>Todos os Equipamentos Disponíveis</h2>
+    <form method="get"
+          action="{% url 'filtrar_equipamentos_empregados' %}"
+          class="mb-4"
+          style="max-width: 350px;
+                 margin: 0 auto">
+      <div class="field has-addons">
+        <div class="control is-expanded">
+          <input class="input"
+                 type="number"
+                 name="id"
+                 placeholder="Procurar por Nº do exemplar"
+                 value="{{ request.GET.id }}">
+        </div>
+        <div class="control">
+          <button class="button is-info" type="submit">Filtrar</button>
+        </div>
+      </div>
+    </form>
+    <div style="text-align: center; margin-bottom: 1rem;">
+      <strong>Equipamentos selecionados para venda:</strong>
+      <span id="contador-venda">{{ request.session.equipamentos_para_venda|length }}</span>
+      <form method="get" action="{% url 'equipamentos_venda_empregado' %}">
+        <button class="button is-primary ml-2">Registar Venda</button>
+      </form>
+    </div>
+    <table id="tabela-equipamentos">
+      <thead>
+        <tr>
+          <th>Número do Exemplar</th>
+          <th>Código de barras (ficha)</th>
+          <th>Nome</th>
+          <th>Data</th>
+          <th>Estado Conservação</th>
+          <th>Valor</th>
+          <th>Estado</th>
+          <th>Imagem</th>
+          <th>Registar Venda</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for equipamento in equipamentos %}
+          <tr>
+            <td>{{ equipamento.numero_exemplar }}</td>
+            <td>{{ equipamento.ficha_equipamento.codigo_barras }}</td>
+            <td>
+              {{ equipamento.ficha_equipamento.marca }} {{ equipamento.ficha_equipamento.modelo }} {{ equipamento.ficha_equipamento.tipo }}
+            </td>
+            <td>{{ equipamento.data_disponibilizacao }}</td>
+            <td>{{ equipamento.estado_conservacao }}</td>
+            <td>{{ equipamento.preco_final }}€</td>
+            <td>{{ equipamento.status }}</td>
+            <td>
+              <img src="{{ MEDIA_URL }}media/{{ equipamento.ficha_equipamento.equipamento_imagem }} "
+                   alt="Imagem do equipamento"
+                   style="width: 150px;
+                          height: auto;
+                          object-fit: contain" />
+            </td>
+            <td>
+              {% with equip_ids=request.session.equipamentos_para_venda %}
+                {% if equipamento.id|stringformat:"s" in equip_ids %}
+                  <button class="button is-small is-danger btn-toggle-venda"
+                          data-id="{{ equipamento.id }}"
+                          data-adicionado="true">Remover da venda</button>
+                {% else %}
+                  <button class="button is-small is-light btn-toggle-venda"
+                          data-id="{{ equipamento.id }}"
+                          data-adicionado="false">Adicionar à venda</button>
+                {% endif %}
+              {% endwith %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="sem-equipamentos">Sem equipamentos registados.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".btn-toggle-venda").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const equipamentoId = btn.getAttribute("data-id");
+            fetch("{% url 'toggle_equipamento_venda' %}", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": "{{ csrf_token }}",
+              },
+              body: JSON.stringify({ equipamento_id: equipamentoId }),
+            })
+            .then(response => response.json())
+            .then(data => {
+              if (data.sucesso) {
+                // Atualiza o texto do botão
+                btn.textContent = data.adicionado ? "Remover da venda" : "Adicionar à venda";
+                btn.classList.toggle("is-danger", data.adicionado);
+                btn.classList.toggle("is-light", !data.adicionado);
+                btn.setAttribute("data-adicionado", data.adicionado);
+                // Atualiza o contador
+                document.getElementById("contador-venda").textContent = data.contador;
+
+                const botaoRegistrarVenda = document.querySelector(".button.is-primary.ml-2");
+                if (data.contador > 0) {
+                  botaoRegistrarVenda.removeAttribute("disabled");
+                } else {
+                  botaoRegistrarVenda.setAttribute("disabled", "disabled");
+                }
+              }
+            });
+          });
+        });
+      });
+
+  </script>
+{% endblock %}

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Usados">
+    <meta name="keywords" content="usados">
+    <title>TechRenewal</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/bulma.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/base_generic.css' %}" />
+    <script src="{% static 'js/base_generic.js' %}"></script>
+    <link rel="icon"
+          type="image/x-icon"
+          href="{% static 'images/favicon.ico' %}" />
+    <link href="{% static 'fontawesomefree/css/all.min.css' %}"
+          rel="stylesheet"
+          type="text/css">
+    <script src="{% static 'js/htmx.min.js' %}"></script>
+    {% block extra_head %}{% endblock %}
+  </head>
+  <body>
+    <!-- Navbar -->
+    <nav class="navbar" role="navigation" aria-label="main navigation">
+      <div class="container is-flex is-justify-content-space-between is-align-items-center">
+        <div class="navbar-brand">
+          <a class="navbar-item" href="{% url 'empregado' %}">
+            Tech<span>Renewal</span>
+          </a>
+        </div>
+        <!-- Pesquisa centralizada e maior -->
+        <div class="navbar-center" style="position: relative;">
+          <div id="searchWrapper" style="position: relative; display: inline-block;">
+            <!-- Input -->
+            <div class="field">
+              <div class="control has-icons-right">
+                <input id="searchInput"
+                       class="input is-rounded is-medium search-input"
+                       type="text"
+                       placeholder="Pesquisar...">
+                <span class="icon is-small is-right">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Ícones -->
+        <div class="navbar-icons">
+          {% if user.is_authenticated %}
+            <div class="navbar-item has-dropdown is-hoverable">
+              <a class="navbar-link has-text-white"
+                 style="background: transparent;
+                        border: none">{{ user.empregado.numero_interno }}</a>
+              <div class="navbar-dropdown is-right custom-dropdown">
+                <a href="{% url 'cliente_page' %}" class="navbar-item">Minha Conta</a>
+                <hr class="navbar-divider">
+                <a href="{% url 'logout' %}" class="navbar-item has-text-danger">Sair</a>
+              </div>
+            </div>
+            <!-- 👇 MOVER AQUI -->
+            <a href="#"
+               class="notification-icon"
+               id="notification-icon"
+               title="Notificações">
+              <i class="fas fa-bell"></i>
+              <span class="notification-badge" id="notification-badge">0</span>
+            </a>
+          {% else %}
+            <a href="{% url 'login' %}" title="Login">
+              <i class="fa-solid fa-user"></i>
+            </a>
+          {% endif %}
+        </div>
+        <!-- Dropdown de notificações (pode ficar fora) -->
+        <div id="notification-dropdown" class="notification-dropdown hidden">
+          <div class="dropdown-content">
+            <h3 class="title is-6">Notificações</h3>
+            <ul id="notification-list">
+            </ul>
+            <button id="clear-notifications-btn" class="button is-small is-danger mt-2">Limpar Notificações</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+  <!-- Semi Navbar centralizada -->
+  <nav class="semi-navbar">
+    <div class="container semi-navbar-center">
+      <div class="navbar">
+        <a class="navbar-item" href="{% url 'painel' %}">Painel</a>
+        <a class="navbar-item" href="{% url 'lista_equipamentos_empregados' %}">Registar Venda Física</a>
+        <a class="navbar-item" href="{% url 'ficha_equipamento_empregado' %}">FichaEquipamento</a>
+        <a class="navbar-item" href="{% url 'equipamento_empregado' %}">Equipamento</a>
+        <a class="navbar-item" href="{% url 'reparacao_empregado' %}">Reparações</a>
+        <a class="navbar-item" href="{% url 'propostas' %}">Propostas</a>
+        <a class="navbar-item" href="#">Contact</a>
+        <a class="navbar-item" href="{% url 'lojas' %}">Lojas</a>
+      </div>
+    </div>
+  </nav>
+  <!-- Main content -->
+  <main>
+    <section class="section">
+      <div class="container">
+        {% block content %}
+          <h1 class="title">Welcome to TechRenewal</h1>
+          <p class="subtitle">Your source for quality refurbished electronics.</p>
+        {% endblock %}
+      </div>
+    </section>
+  </main>
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="columns">
+        <div class="column is-4">
+          <h3 class="title is-5 has-text-white">TechRenewal</h3>
+          <p>Quality refurbished electronics since 2025</p>
+        </div>
+        <div class="column">
+          <h3 class="title is-5 has-text-white">Links</h3>
+          <ul>
+            <li>
+              <a href="{% url 'empregado' %}">Home</a>
+            </li>
+            <li>
+              <a href="{% url 'equipamento' %}">Products</a>
+            </li>
+            <li>
+              <a href="{% url 'about' %}">About</a>
+            </li>
+            <li>
+              <a href="#">Contact</a>
+            </li>
+            <li>
+              <a href="{% url 'lojas' %}">Lojas</a>
+            </li>
+          </ul>
+        </div>
+        <div class="column">
+          <h3 class="title is-5 has-text-white">Categories</h3>
+          <ul>
+            <li>
+              <a href="{% url 'equipamento' %}">Laptops</a>
+            </li>
+            <li>
+              <a href="{% url 'equipamento' %}">Phones</a>
+            </li>
+            <li>
+              <a href="{% url 'equipamento' %}">Tablets</a>
+            </li>
+          </ul>
+        </div>
+        <div class="column">
+          <h3 class="title is-5 has-text-white">Contact</h3>
+          <p>info@techrenewal.com</p>
+          <p>+351 999 999 999</p>
+        </div>
+      </div>
+      <div class="has-text-centered mt-6">
+        <p>2025 TechRenewal</p>
+      </div>
+    </div>
+  </footer>
+  <script>
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+      function atualizarContadorNotificacoes() {
+        fetch("/total_notificacoes", {
+          method: "GET",
+          headers: {
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          credentials: "same-origin",
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            const badge = document.getElementById("notification-badge");
+            if (data.total > 0) {
+              badge.textContent = data.total;
+              badge.style.display = "inline-block";
+            } else {
+              badge.textContent = "0";
+              badge.style.display = "none";
+            }
+          })
+          .catch((error) => console.error("Erro ao atualizar notificações:", error));
+      }
+      function atualizarNotificacoes() {
+        fetch("/obter_notificacoes", {
+          method: "GET",
+          headers: {
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          credentials: "same-origin",
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            const lista = document.getElementById("notification-list");
+            lista.innerHTML = "";
+
+            if (data.notificacoes.length === 0) {
+              lista.innerHTML = "<p class='has-text-centered has-text-grey'>Sem notificações.</p>";
+              return;
+            }
+
+            data.notificacoes.forEach((notificacao) => {
+              const article = document.createElement("article");
+              article.className = "media notification is-info is-light is-radiusless mb-2";
+              article.style.cursor = "pointer";
+              article.setAttribute("data-notificacao-id", notificacao.id);  // <<< aqui adiciona o ID
+              article.innerHTML = `
+                <figure class="media-left">
+                  <span class="icon has-text-info">
+                    <i class="fas fa-info-circle"></i>
+                  </span>
+                </figure>
+                <div class="media-content">
+                  <p><strong>${notificacao.titulo}</strong></p>
+                  <p class="is-size-7 has-text-grey">${notificacao.mensagem}</p>
+                  <p class="is-size-7 has-text-grey">${notificacao.data_criada}</p>
+                </div>
+                <div class="media-right">
+                  <button class="delete is-small" aria-label="Remover"></button>
+                </div>
+              `;
+              lista.appendChild(article);
+            });
+          })
+          .catch((error) => {
+            console.error("Erro ao carregar notificações:", error);
+          });
+      }
+      document.getElementById("notification-list").addEventListener("click", function(event) {
+        if (event.target.classList.contains("delete")) {
+          const article = event.target.closest("article");
+          if (!article) return;
+
+          const notificacaoId = article.dataset.notificacaoId; // Vamos precisar adicionar isso no HTML
+
+          fetch(`/limpar_notificacao/${notificacaoId}/`, {
+            method: "POST",
+            headers: {
+              "X-CSRFToken": getCookie("csrftoken"),
+              "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+          })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              article.remove();
+              atualizarContadorNotificacoes();
+            } else {
+              console.error(data.error || "Erro desconhecido");
+            }
+          })
+          .catch((error) => console.error("Erro ao limpar notificação:", error));
+        }
+      });
+
+    document.addEventListener("DOMContentLoaded", function () {
+      atualizarContadorNotificacoes();
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+      const notificationIcon = document.getElementById("notification-icon");
+      const notificationDropdown = document.getElementById("notification-dropdown");
+      const notificationBadge = document.getElementById("notification-badge");
+      const notificationList = document.getElementById("notification-list");
+      const clearNotificationsBtn = document.getElementById("clear-notifications-btn");
+
+      // Alternar visibilidade do dropdown
+      notificationIcon.addEventListener("click", function (e) {
+        e.preventDefault();
+        notificationDropdown.classList.toggle("visible");
+      });
+
+      // Limpar notificações
+      clearNotificationsBtn.addEventListener("click", function () {
+        console.log("Botão limpar notificações clicado!");
+        fetch("{% url 'limpar_notificacoes' %}", {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          credentials: "same-origin",
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              atualizarNotificacoes();
+              atualizarContadorNotificacoes();
+            }
+          })
+          .catch((error) => console.error("Erro ao limpar notificações:", error));
+      });
+
+      atualizarNotificacoes();
+    });
+  </script>
+</body>
+</html>

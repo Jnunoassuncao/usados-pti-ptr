@@ -1,0 +1,209 @@
+[tools]
+python = "3.13"
+uv = "latest"            # Gestor de projeto do Python
+ruff = "latest"          # Linter e formatador do Python
+"pipx:djlint" = "latest" # Linter e formatador de templates HTML
+biome = "latest"         # Linter e formatador de CSS e JS
+taplo = "latest"         # Linter e formatador de TOML
+actionlint = "latest"    # Linter dos workflows do GitHub
+gitleaks = "latest"      # Verificador de segredos no repositório
+pre-commit = "latest"    # Gestor de hooks para o Git
+starship = "latest"      # Prompt melhorado para a shell
+usage = "latest"         # Serve para gerar o script para autocompletar comandos do mise
+hurl = "latest"          # Correr testes da API
+watchexec = "latest"     # Executar comandos quando um ficheiro é alterado (necessário para o mise watch)
+gcloud = "latest"        # Google Cloud SDK para interagir com a GCP
+shellcheck = "latest"    # Linter de Bash
+shfmt = "latest"         # Formatador de Bash
+yamlfmt = "latest"       # Formatador de YAML
+
+[settings]
+experimental = true        # Necessário para o ficheiro lock
+pipx.uvx = true            # Usar uv em vez do pip para instalar pacotes (uv é muito mais rápido)
+python.uv_venv_auto = true # Ativar automaticamente um ambiente virtual Python
+python.compile = false
+
+[env]
+DJANGO_SECRET_KEY = "secret_key"
+DEBUG = true
+DATABASE_URL = "sqlite:///mydatabase.db"
+DJANGO_SETTINGS_MODULE = "usados.settings"
+STRIPE_SECRET_KEY = ""
+STRIPE_PUBLISHABLE_KEY = ""
+AUTH0_DOMAIN = ""
+AUTH0_API_AUDIENCE = ""
+AUTH0_CLIENT_ID = ""
+AUTH0_CLIENT_SECRET = ""
+AUTH0_API_CALLBACK_URL = "http://127.0.0.1:8000/api/auth/callback"
+AUTH0_WEB_CALLBACK_URL = ""
+AUTH0_MGMT_CLIENT_ID = ""
+AUTH0_MGMT_CLIENT_SECRET = ""
+DJANGO_SUPERUSER_NOME_UTILIZADOR = ""
+DJANGO_SUPERUSER_EMAIL = ""
+DJANGO_SUPERUSER_PASSWORD = ""
+
+
+[tasks.sync-env]
+description = "Setup do ambiente virtual Python para desenvolvedores"
+run = "uv sync --no-default-groups --group dev"
+sources = ['pyproject.toml', 'uv.lock', 'mise.dev.toml']
+outputs = ['.venv/Lib/site-packages/**/*.py']
+
+[tasks.server]
+description = "Correr servidor web de desenvolvimento"
+depends = ["migrate"]
+run = "uv run manage.py collectstatic --noinput; uv run manage.py runserver"
+
+[tasks.migrate]
+description = "Verificar, criar e aplicar migrações conforme necessário"
+run = '''
+#!/usr/bin/env bash
+# Verificar se é necessário criar migrações
+if ! uv run manage.py makemigrations core --check --noinput 2>&1 | grep -q 'No changes detected'; then
+  echo "Criando migrações..."
+  uv run manage.py makemigrations core
+  MIGRACOES_CRIADAS=true
+else
+  MIGRACOES_CRIADAS=false
+fi
+
+# Verificar se existem migrações pendentes
+if uv run manage.py showmigrations | grep -q '[ ]' || [ "$MIGRACOES_CRIADAS" = true ]; then
+  echo "Aplicando migrações..."
+  uv run manage.py migrate
+else
+  echo "Não há migrações para aplicar."
+fi
+'''
+
+[tasks.test]
+description = "Correr testes de código"
+run = "pytest"
+sources = ['tests/**/*.py']
+
+[tasks.lint]
+description = "Verifica a existência de erros e problemas no código"
+quiet = true
+run = """
+#!/usr/bin/env bash
+set -o pipefail
+exit_code=0
+
+mise run lint:ruff || exit_code=1
+mise run lint:mypy || exit_code=1
+mise run lint:djlint || exit_code=1
+mise run lint:biome || exit_code=1
+mise run lint:taplo || exit_code=1
+mise run lint:actionlint || exit_code=1
+mise run lint:shellcheck || exit_code=1
+
+exit $exit_code
+"""
+
+[tasks.format]
+description = "Corrigir a formatação do código"
+quiet = true
+run = """
+#!/usr/bin/env bash
+
+exit_code=0
+set -o pipefail
+mise run format:ruff || exit_code=1
+mise run format:djlint || exit_code=1
+mise run format:biome || exit_code=1
+mise run format:taplo || exit_code=1
+mise run format:yamlfmt || exit_code=1
+mise run format:shfmt || exit_code=1
+
+exit $exit_code
+"""
+
+[tasks.export-openapi]
+description = "Exportar a especificação da API para JSON"
+run = "./manage.py export_openapi_schema | biome format --stdin-file-path=openapi.json > api/openapi.json"
+
+# --------------------------
+# Tarefas ocultas (não usar)
+# --------------------------
+
+[tasks.py-add]
+description = "Adicionar dependência ao projeto"
+hide = true
+run = "uv add {{arg(name='package', var=true)}}"
+
+[tasks.py-add-dev]
+description = "Adicionar dependência de desenvolvedor ao projeto"
+hide = true
+run = "uv add --dev {{arg(name='package', var=true)}}"
+
+[tasks.py-remove]
+description = "Remover dependência ao projeto"
+hide = true
+run = "uv remove {{arg(name='package', var=true)}}"
+
+[tasks.py-remove-dev]
+description = "Remover dependência de desenvolvedor ao projeto"
+hide = true
+run = "uv remove --dev {{arg(name='package', var=true)}}"
+
+[tasks.py-upgrade-deps]
+description = "Atualizar dependências Python"
+hide = true
+run = "uv lock --upgrade && uv sync"
+
+[tasks.leaks]
+description = "Verificar commits do repositório por leaks de chaves"
+hide = true
+run = "gitleaks git --pre-commit --redact --staged --no-banner --log-level warn"
+
+[tasks."lint:ruff"]
+hide = true
+run = ["ruff check -q"]
+
+[tasks."lint:mypy"]
+hide = true
+run = ["mypy ."]
+
+[tasks."lint:djlint"]
+hide = true
+run = ["djlint website/templates"]
+
+[tasks."lint:biome"]
+hide = true
+run = ["biome lint"]
+
+[tasks."lint:taplo"]
+hide = true
+run = ["RUST_LOG=warn taplo lint"]
+
+[tasks."lint:actionlint"]
+hide = true
+run = ["actionlint"]
+
+[tasks."lint:shellcheck"]
+hide = true
+run = ["shellcheck .github/*.sh .devcontainer/postCreateCommand.sh"]
+
+[tasks."format:ruff"]
+hide = true
+run = ["ruff format"]
+
+[tasks."format:djlint"]
+hide = true
+run = ["djlint website/templates --reformat --quiet --warn"]
+
+[tasks."format:biome"]
+hide = true
+run = ["biome format"]
+
+[tasks."format:taplo"]
+hide = true
+run = ["RUST_LOG=warn taplo fmt"]
+
+[tasks."format:yamlfmt"]
+hide = true
+run = ["yamlfmt ."]
+
+[tasks."format:shfmt"]
+hide = true
+run = ["shfmt -w -i 2 .github/*.sh .devcontainer/postCreateCommand.sh"]

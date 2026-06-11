@@ -1,0 +1,528 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <style>
+    .content-container {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .filters {
+      width: 220px;
+      border: 1px solid #ddd;
+      padding: 20px;
+      border-radius: 12px;
+      background-color: #fff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      font-size: 0.95rem;
+    }
+
+    .filters h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 5px;
+      color: #333;
+    }
+
+    .filters label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+      cursor: pointer;
+      color: #555;
+    }
+
+    .filters input[type="checkbox"] {
+      accent-color: #28a745;
+      transform: scale(1.1);
+    }
+
+    .product-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .product {
+      border: 1px solid #ccc;
+      padding: 10px;
+      border-radius: 8px;
+      width: 200px;
+      text-align: center;
+      background-color: #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: transform 0.2s ease;
+    }
+
+    .product:hover {
+      transform: translateY(-5px);
+    }
+
+    .product img {
+      width: 100%;
+      height: 140px;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+
+    .add-btn {
+      width: 100%;
+      padding: 8px 0;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .add-btn:hover {
+      background-color: #218838;
+    }
+
+    h1 {
+      font-size: large;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-content {
+      background-color: #fff;
+      margin: 10% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 50%;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    .close-btn {
+      color: #aaa;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .close-btn:hover,
+    .close-btn:focus {
+      color: black;
+      text-decoration: none;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .price-range {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .price-range input {
+      padding: 4px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      width: 100%;
+    }
+
+    .interest-btn {
+      width: 100%;
+      padding: 8px 0;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .interest-btn:hover {
+      background-color: #0056b3;
+    }
+
+    .interest-btn.interested {
+      background-color: #dc3545;
+    }
+  </style>
+  <h1>Filtros</h1>
+  <br>
+  <div class="content-container">
+    <div class="filters">
+      <h2>Ordenar por</h2>
+      <label>
+        <input type="checkbox" class="filter-checkbox" value="data">
+        Data de Disponibilização
+      </label>
+      <h2>Estado de conservação</h2>
+      <label>
+        <input type="checkbox" class="filter-checkbox" value="novo">
+        Novo
+      </label>
+      <label>
+        <input type="checkbox" class="filter-checkbox" value="usado">
+        Usado
+      </label>
+      <label>
+        <input type="checkbox" class="filter-checkbox" value="danificado">
+        Danificado
+      </label>
+      <h2>Filtrar por Preço</h2>
+      <div class="price-range">
+        <label for="price-min">Mínimo (€)</label>
+        <input type="number" id="price-min" min="0" value="0" step="10" />
+        <label for="price-max">Máximo (€)</label>
+        <input type="number" id="price-max" min="0" value="2000" step="10" />
+      </div>
+    </div>
+    <div class="product-list" id="product-list"></div>
+    <div id="product-modal" class="modal hidden">
+      <div class="modal-content">
+        <span class="close-btn">×</span>
+        <h3 id="modal-title">Detalhes do Produto</h3>
+        <ul>
+          <li>
+            <strong>Número do Exemplar:</strong> <span id="modal-numero-exemplar"></span>
+          </li>
+          <li>
+            <strong>Data de Disponibilização:</strong> <span id="modal-data-disponibilizacao"></span>
+          </li>
+          <li>
+            <strong>Código de Barras:</strong> <span id="modal-codigo-barras"></span>
+          </li>
+          <li>
+            <strong>Marca:</strong> <span id="modal-marca"></span>
+          </li>
+          <li>
+            <strong>Modelo:</strong> <span id="modal-modelo"></span>
+          </li>
+          <li>
+            <strong>Tipo:</strong> <span id="modal-tipo"></span>
+          </li>
+          <li>
+            <strong>Ano de Lançamento:</strong> <span id="modal-ano-lancamento"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const productList = document.getElementById("product-list");
+      const filterCheckboxes = document.querySelectorAll(".filter-checkbox");
+
+      function fetchEquipamentos() {
+        fetch("{% url 'listar_equipamentos' %}")
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error("Erro ao buscar os equipamentos.");
+            }
+            return response.json();
+          })
+          .then((data) => {
+            window.__equipamentosBase = [...data];
+
+            // Verifica se há um termo de pesquisa na query string
+            const urlParams = new URLSearchParams(window.location.search);
+            const termoPesquisa = urlParams.get("q");
+            if (termoPesquisa) {
+              const equipamentosFiltrados = data.filter(equipamento =>
+                equipamento.ficha_equipamento.marca.toLowerCase().includes(termoPesquisa.toLowerCase()) ||
+                equipamento.ficha_equipamento.modelo.toLowerCase().includes(termoPesquisa.toLowerCase())
+              );
+              renderEquipamentos(equipamentosFiltrados);
+            } else {
+              renderEquipamentos(data);
+            }
+
+            addFilterListener(data);
+            document.getElementById("price-min").addEventListener("input", aplicarFiltros);
+            document.getElementById("price-max").addEventListener("input", aplicarFiltros);
+          })
+          .catch((error) => {
+            console.error("Erro:", error);
+            productList.innerHTML = "<p>Erro ao carregar os equipamentos. Tente novamente mais tarde.</p>";
+          });
+      }
+
+      function renderEquipamentos(equipamentos) {
+        const productList = document.getElementById("product-list");
+        productList.innerHTML = '';
+
+        equipamentos.forEach(equipamento => {
+          const ficha = equipamento.ficha_equipamento || {};
+          const imagemUrl = ficha.equipamento_imagem || '/static/images/default-equipamento.png';
+          const nomeCompleto = `${ficha.marca} ${ficha.modelo} (${ficha.tipo})`;
+          const interesse = equipamento.interesse || false;
+
+          const productHTML = `
+            <div class="product" data-id="${equipamento.id}">
+              <img src="${imagemUrl}" alt="Imagem do Equipamento" style="width: 150px; height: auto; object-fit: contain;" />
+              <h3>${nomeCompleto}</h3>
+              <p><strong>Estado:</strong> ${equipamento.estado_conservacao || "N/A"}</p>
+              <p><strong>Preço:</strong> ${equipamento.preco_final.toFixed(2)}€</p>
+              <div class="cart-actions" data-id="${equipamento.id}">
+                <button class="add-btn">Adicionar ao Carrinho</button>
+              </div>
+              <button class="interest-btn ${interesse ? 'interested' : ''}" data-id="${equipamento.id}">
+                ${interesse ? 'Retirar Favorito' : 'Adicionar Favorito'}
+              </button>
+            </div>
+          `;
+          productList.insertAdjacentHTML('beforeend', productHTML);
+        });
+
+        if (window.isAuthenticated === 'true') {
+          addInterestListeners();
+        }
+        addCarrinhoListeners();
+        addProductDetailsListeners(equipamentos);
+      }
+
+      function addInterestListeners() {
+        const interestButtons = document.querySelectorAll(".interest-btn");
+
+        interestButtons.forEach(button => {
+          button.addEventListener("click", function () {
+            const equipamentoId = button.dataset.id;
+
+            fetch("{% url 'registar_favorito' %}", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              body: JSON.stringify({ equipamento_id: equipamentoId }),
+            })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  // Alterna o estado do botão
+                  if (data.action === "added") {
+                    button.textContent = "Retirar Favorito";
+                    button.classList.add("interested");
+                  } else if (data.action === "removed") {
+                    button.textContent = "Adicionar Favorito";
+                    button.classList.remove("interested");
+                  }
+                } else {
+                  alert(data.error);
+                }
+              })
+              .catch(error => {
+                console.error("Erro ao registrar interesse:", error);
+              });
+          });
+        });
+      }
+
+      function addCarrinhoListeners() {
+
+      document.querySelectorAll('.add-btn').forEach(button => {
+
+        button.addEventListener('click', function () {
+
+          const produtoDiv = this.closest('.product');
+
+          const equipamentoId = produtoDiv.getAttribute('data-id');
+          this.disabled = true;
+
+          this.textContent = "Adicionado!";
+
+          adicionarAoCarrinho(equipamentoId);
+
+        });
+
+      });
+
+      }
+
+
+
+      function adicionarAoCarrinho(equipamentoId, quantidade = 1) {
+
+      fetch('adicionar_ao_carrinho', {
+
+        method: 'POST',
+
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+
+        body: JSON.stringify({
+
+          equipamento_id: equipamentoId,
+
+        }),
+
+        credentials: 'same-origin'
+      })
+        .then(response => {
+
+          if (response.redirected) {
+
+            window.location.href = response.url;
+
+            return;
+          }
+          return response.json();
+
+        })
+
+        .then(data => {
+
+          if (data && data.success) {
+
+            atualizarContadorCarrinho();
+
+          } else if (data && data.error) {
+            console.error("Erro no backend:", data.error);
+          }
+
+        })
+
+        .catch(error => {
+
+          console.error('Erro ao adicionar ao carrinho:', error);
+
+        });
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+          const cookies = document.cookie.split(';');
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.startsWith(name + '=')) {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      function atualizarContadorCarrinho() {
+        fetch("total_itens_carrinho", {
+          method: "GET",
+          headers: {
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          credentials: "same-origin",
+        })
+        .then((response) => {
+          if (response.redirected) {
+            window.location.href = response.url;
+            return;
+          }
+          return response.json();
+        })
+        .then((data) => {
+          const badge = document.getElementById("cart-badge");
+          if (badge) {
+            badge.textContent = data.total > 0 ? data.total : "0";
+            badge.style.display = data.total > 0 ? "inline-block" : "none";
+          }
+        })
+        .catch((error) => console.error("Erro ao atualizar carrinho:", error));
+      }
+
+
+      function addProductDetailsListeners(equipamentos) {
+        const productElements = document.querySelectorAll('.product');
+        const modal = document.getElementById('product-modal');
+        const closeModalBtn = document.querySelector('.close-btn');
+
+        productElements.forEach(product => {
+          const image = product.querySelector('img');
+          image.addEventListener('click', function () {
+            const productId = product.getAttribute('data-id');
+            const equipamento = equipamentos.find(e => e.id == productId);
+            if (!equipamento) return;
+
+            const ficha = equipamento.ficha_equipamento || {};
+
+            document.getElementById('modal-codigo-barras').textContent = ficha.codigo_barras || "N/A";
+            document.getElementById('modal-marca').textContent = ficha.marca || "N/A";
+            document.getElementById('modal-modelo').textContent = ficha.modelo || "N/A";
+            document.getElementById('modal-tipo').textContent = ficha.tipo || "N/A";
+            document.getElementById('modal-ano-lancamento').textContent = ficha.ano_lancamento || "N/A";
+            document.getElementById('modal-numero-exemplar').textContent = equipamento.numero_exemplar || "N/A";
+            document.getElementById('modal-data-disponibilizacao').textContent = equipamento.data_disponibilizacao || "N/A";
+
+            modal.classList.remove('hidden');
+            modal.style.display = 'block';
+          });
+        });
+
+        closeModalBtn.addEventListener('click', function () {
+          modal.classList.add('hidden');
+          modal.style.display = 'none';
+        });
+
+        window.addEventListener('click', function (event) {
+          if (event.target === modal) {
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+          }
+        });
+      }
+
+      function aplicarFiltros() {
+        const precoMinimo = parseFloat(document.getElementById("price-min").value) || 0;
+        const precoMaximo = parseFloat(document.getElementById("price-max").value) || Infinity;
+
+        let equipamentosFiltrados = [...window.__equipamentosBase];
+
+        const filtrosAtivos = Array.from(filterCheckboxes)
+          .filter(cb => cb.checked)
+          .map(cb => cb.value);
+
+        equipamentosFiltrados = equipamentosFiltrados.filter(equipamento => {
+          const estadoMatch = !["novo", "usado", "danificado"].some(f => filtrosAtivos.includes(f)) ||
+            filtrosAtivos.includes(equipamento.estado_conservacao);
+
+          const precoMatch = equipamento.preco_final >= precoMinimo && equipamento.preco_final <= precoMaximo;
+
+          return estadoMatch && precoMatch;
+        });
+
+        if (filtrosAtivos.includes("data")) {
+          equipamentosFiltrados.sort((a, b) =>
+            new Date(b.data_disponibilizacao) - new Date(a.data_disponibilizacao)
+          );
+        }
+
+        renderEquipamentos(equipamentosFiltrados);
+      }
+
+      function addFilterListener(equipamentos) {
+        filterCheckboxes.forEach(checkbox => {
+          checkbox.addEventListener("change", aplicarFiltros);
+        });
+      }
+
+      fetchEquipamentos();
+    });
+  </script>
+  <script>window.isAuthenticated = '{{ user.is_authenticated|yesno:"true,false" }}';</script>
+{% endblock %}

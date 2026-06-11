@@ -1,0 +1,1275 @@
+{% extends 'base_generic.html' %}
+{% block content %}
+  <style>
+    .welcome-title {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 3rem;
+      font-weight: bold;
+      color: #444444;
+    }
+
+    .left-panel {
+      width: 25%;
+      padding: 20px;
+      background-color: #f4f4f4;
+      border-right: 2px solid #ddd;
+    }
+
+    .left-panel ul {
+      list-style-type: none;
+      padding: 0;
+    }
+
+    .left-panel ul li {
+      text-align: center;
+      font-weight: bold;
+      padding: 10px 0;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .left-panel ul li:hover {
+      background-color: #34bfa3;
+      transform: scale(1.1);
+    }
+
+    .left-panel ul li.active {
+    background-color: #34bfa3;
+    transform: scale(1.1);
+    }
+
+    .right-panel {
+      width: 75%;
+      padding: 20px;
+      background-color: #f9f9f9;
+      float: right;
+    }
+
+    .info-box {
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .field-box {
+      margin-bottom: 10px;
+    }
+
+    .field-box .label {
+      font-weight: bold;
+    }
+
+    .columns.is-multiline .column {
+      margin-bottom: 20px;
+    }
+
+    .panel-container {
+      width: 80%;
+      margin: 0 auto;
+    }
+
+    .eye-icon {
+      cursor: pointer;
+      position: absolute;
+      right: 15px;
+      top: 10px;
+      z-index: 2;
+    }
+
+    .input-container {
+      position: relative;
+    }
+
+    .morada-list {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .morada-item {
+      width: 48%;
+      height: 250px;
+      padding: 20px;
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      position: relative;
+    }
+
+    .morada-item p {
+      margin-bottom: 10px;
+    }
+
+    .moradaButton {
+      position: absolute;
+      bottom: 0.5rem;
+
+    }
+    .alert {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      z-index: 9999;
+      transform: translateX(-50%) translateY(-50px);
+      background-color: #34bfa3;
+      color: white;
+      padding: 15px;
+      border-radius: 5px;
+      font-size: 16px;
+      opacity: 0;
+      transition: opacity 0.5s, transform 0.5s ease-in-out;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .alert.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .morada-item .edit-icon {
+      position: absolute;
+      bottom: 0.5rem;
+      left: 0.5rem;
+      background-color: transparent !important;
+      border: none;
+      box-shadow: none;
+      color: #00c4a7;
+    }
+
+    .morada-item .delete-icon {
+      position: absolute;
+      bottom: 0.5rem;
+      right: 0.5rem;
+      background-color: transparent !important;
+      border: none;
+      box-shadow: none;
+      color: #f14668;
+    }
+
+    .morada-box .edit-icon:hover {
+      color: #363636;
+    }
+
+    .compras-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .compra-card {
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 10px;
+    }
+
+    .equipamento-card {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 10px 0;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      background-color: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .equipamento-card img {
+      width: 100px;
+      height: auto;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+
+    .equipamento-card p {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      color: #333;
+      word-wrap: break-word;
+      min-width: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+  <h1 class="welcome-title">Olá {{ request.user.cliente.nome_completo }}</h1>
+  <div class="panel-container">
+    <div class="columns">
+      <!-- Painel esquerdo -->
+      <div class="column is-one-quarter left-panel">
+        <h2 class="title is-4">CONTA</h2>
+        <ul>
+          <li onclick="showSection('dados')">Dados Pessoais</li>
+          <li onclick="showSection('moradas')">Moradas</li>
+          <li id="btn-compras" onclick="showSection('compras')">As Minhas Compras</li>
+          <li onclick="showSection('faturas')">As Minhas Faturas</li>
+          <li onclick="showSection('config')">Configurações</li>
+        </ul>
+      </div>
+      <!-- Painel direito -->
+      <div class="column right-panel">
+        <!-- Dados Pessoais -->
+        <div id="dados" class="info-section active">
+          <h2 class="title is-4">Dados Pessoais</h2>
+          <form id="dados-pessoais-form"
+                method="post"
+                action="{% url 'atualizar_dados' %}">
+            {% csrf_token %}
+            <div class="columns is-multiline">
+              <div class="column is-half">
+                <div class="field field-box">
+                  <label class="label">Nome</label>
+                  <div class="control">
+                    <input class="input"
+                           type="text"
+                           name="nome_completo"
+                           value="{{ request.user.cliente.nome_completo }}">
+                    {% if messages %}
+                      {% for message in messages %}
+                        {% if message.level_tag == 'error' %}
+                          {% if 'nome_completo' in message.extra_tags %}
+                            {% if 'dados_pessoais' in message.extra_tags %}<small style="color: red;">{{ message }}</small>{% endif %}
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="column is-half">
+                <div class="field field-box">
+                  <label class="label">Email</label>
+                  <div class="control has-icons-right">
+                    <input class="input"
+                           type="email"
+                           name="email"
+                           value="{{ request.user.cliente.email }}"
+                           readonly
+                           style="background-color: #f5f5f5">
+                    <span class="icon is-small is-right has-text-grey">
+                      <i class="fas fa-lock"></i>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="column is-half">
+                <div class="field field-box">
+                  <label class="label">Contacto</label>
+                  <div class="control">
+                    <input class="input"
+                           type="text"
+                           name="contacto"
+                           value="{{ request.user.cliente.contacto }}">
+                    {% if messages %}
+                      {% for message in messages %}
+                        {% if message.level_tag == 'error' %}
+                          {% if 'contacto' in message.extra_tags %}
+                            {% if 'dados_pessoais' in message.extra_tags %}<small style="color: red;">{{ message }}</small>{% endif %}
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="column is-half">
+                <div class="field field-box">
+                  <label class="label">Nome de utilizador</label>
+                  <div class="control">
+                    <input class="input"
+                           type="text"
+                           name="nickname"
+                           value="{{ request.user.username }}">
+                    {% if messages %}
+                      {% for message in messages %}
+                        {% if message.level_tag == 'error' %}
+                          {% if 'nickname' in message.extra_tags %}
+                            {% if 'dados_pessoais' in message.extra_tags %}<small style="color: red;">{{ message }}</small>{% endif %}
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="column is-half">
+                <div class="field field-box">
+                  <label class="label">NIF</label>
+                  <div class="control">
+                    <input class="input"
+                           type="text"
+                           name="nif"
+                           placeholder="Opcional"
+                           value="{{ request.user.cliente.nif }}">
+                    {% if messages %}
+                      {% for message in messages %}
+                        {% if message.level_tag == 'error' %}
+                          {% if 'nif' in message.extra_tags %}
+                            {% if 'dados_pessoais' in message.extra_tags %}<small style="color: red;">{{ message }}</small>{% endif %}
+                          {% endif %}
+                        {% endif %}
+                      {% endfor %}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field mt-4">
+              <div class="control">
+                <button type="submit" class="button is-primary">Guardar Alterações</button>
+              </div>
+            </div>
+          </form>
+          <!-- Botão para abrir o modal de alteracao password -->
+          <button class="button is-primary mt-4" onclick="openModal()">Alterar Password</button>
+        </div>
+        <div id="moradas" class="info-section" style="display: none;">
+          <h2 class="title is-4">Moradas</h2>
+          <!-- Container para as moradas -->
+          <div id="morada-list" class="morada-list">
+            <div class="morada-item" id="morada-entrega">
+              <p>
+                <strong>Morada de Entrega</strong>
+              </p>
+              <div>
+                {% if endereco_envio %}
+                  <div>
+                    <p>
+                      <strong>{{ request.user.cliente.nome_completo }}</strong>
+                    </p>
+                    <p>
+                      {{ endereco_envio.rua }}, {{ endereco_envio.numero }} {{ endereco_envio.complemento }}
+                      <br>
+                      {{ endereco_envio.codigo_postal }} {{ endereco_envio.cidade }}
+                      <br>
+                      {{ endereco_envio.distrito }}
+                    </p>
+                  </div>
+                  <button class="button is-medium is-light edit-icon"
+                          onclick="editMorada('entrega')">
+                    <span class="icon is-medium"><i class="fas fa-edit"></i></span>
+                  </button>
+                  <button class="button is-medium is-light delete-icon"
+                          onclick="openDeleteMoradaModal('entrega')">
+                    <span class="icon is-medium"><i class="fas fa-trash-can"></i></span>
+                  </button>
+                {% else %}
+                  <div class="moradaButton">
+                    <p>Nenhuma morada de entrega registada</p>
+                    <button class="button is-primary" onclick="showAddMoradaForm('entrega')">Adicionar Morada de Entrega</button>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+            <div class="morada-item" id="morada-faturacao">
+              <p>
+                <strong>Morada de Faturação</strong>
+              </p>
+              <div>
+                {% if endereco_faturacao %}
+                  <div>
+                    <p>
+                      <strong>{{ request.user.cliente.nome_completo }}</strong>
+                    </p>
+                    <p>
+                      {{ endereco_faturacao.rua }}, {{ endereco_faturacao.numero }} {{ endereco_faturacao.complemento }}
+                      <br>
+                      {{ endereco_faturacao.codigo_postal }} {{ endereco_faturacao.cidade }}
+                      <br>
+                      {{ endereco_faturacao.distrito }}
+                    </p>
+                  </div>
+                  <button class="button is-medium is-light edit-icon"
+                          onclick="editMorada('faturacao')">
+                    <span class="icon is-medium"><i class="fas fa-edit"></i></span>
+                  </button>
+                  <button class="button is-medium is-light delete-icon"
+                          onclick="openDeleteMoradaModal('faturacao')">
+                    <span class="icon is-medium"><i class="fas fa-trash-can"></i></span>
+                  </button>
+                {% else %}
+                  <div class="moradaButton">
+                    <p>Nenhuma morada de faturação registada</p>
+                    <button class="button is-primary" onclick="showAddMoradaForm('faturacao')">Adicionar Morada de Faturação</button>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% if endereco_envio %}
+            <!-- Formulário para editar entrega-->
+            <div id="edit-morada-entrega-form" style="display: none;">
+              <form method="post" action="{% url 'editar_morada' %}">
+                {% csrf_token %}
+                <!-- Tipo de morada: envio ou faturacao -->
+                <input type="hidden"
+                       name="tipo_morada"
+                       id="tipo_morada_entrega"
+                       value="{{ tipo_morada|default:'envio' }}">
+                <div class="columns is-multiline">
+                  <!-- Rua -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Rua*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="rua"
+                               value="{{ request.POST.rua|default:endereco_envio.rua }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'rua' in message.extra_tags %}
+                                {% if 'entrega' in message.extra_tags %}
+                                  <small id="erro_rua_editar_entrega" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Número -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Número*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="numero"
+                               value="{{ request.POST.numero|default:endereco_envio.numero }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'numero' in message.extra_tags %}
+                                {% if 'entrega' in message.extra_tags %}
+                                  <small id="erro_numero_editar_entrega" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Código Postal -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Código Postal*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="codigo_postal"
+                               value="{{ request.POST.codigo_postal|default:endereco_envio.codigo_postal }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'codigo_postal' in message.extra_tags %}
+                                {% if 'entrega' in message.extra_tags %}
+                                  <small id="erro_codigo_postal_editar_entrega" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Cidade -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Cidade*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="cidade"
+                               value="{{ request.POST.cidade|default:endereco_envio.cidade }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'cidade' in message.extra_tags %}
+                                {% if 'entrega' in message.extra_tags %}
+                                  <small id="erro_cidade_editar_entrega" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Distrito -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Distrito*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="distrito"
+                               value="{{ request.POST.distrito|default:endereco_envio.distrito }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'distrito' in message.extra_tags %}
+                                {% if 'entrega' in message.extra_tags %}
+                                  <small id="erro_distrito_editar_entrega" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Botões -->
+                <div class="field mt-4">
+                  <div class="control">
+                    <button type="submit" class="button is-primary">Guardar Alterações</button>
+                    <button type="button" class="button is-light" onclick="hideEditMoradaForm()">Cancelar</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          {% endif %}
+          {% if endereco_faturacao %}
+            <!-- Formulário para editar morada faturacao -->
+            <div id="edit-morada-faturacao-form" style="display: none;">
+              <form method="post" action="{% url 'editar_morada' %}">
+                {% csrf_token %}
+                <!-- Tipo de morada: envio ou faturacao -->
+                <input type="hidden"
+                       name="tipo_morada"
+                       id="tipo_morada_faturacao"
+                       value="{{ tipo_morada|default:'envio' }}">
+                <div class="columns is-multiline">
+                  <!-- Rua -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Rua*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="rua"
+                               value="{{ request.POST.rua|default:endereco_faturacao.rua }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'rua' in message.extra_tags %}
+                                {% if 'faturacao' in message.extra_tags %}
+                                  <small id="erro_rua_editar_faturacao" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Número -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Número*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="numero"
+                               value="{{ request.POST.numero|default:endereco_faturacao.numero }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'numero' in message.extra_tags %}
+                                {% if 'faturacao' in message.extra_tags %}
+                                  <small id="erro_numero_editar_faturacao" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Código Postal -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Código Postal*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="codigo_postal"
+                               value="{{ request.POST.codigo_postal|default:endereco_faturacao.codigo_postal }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'codigo_postal' in message.extra_tags %}
+                                {% if 'faturacao' in message.extra_tags %}
+                                  <small id="erro_codigo_postal_editar_faturacao" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Cidade -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Cidade*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="cidade"
+                               value="{{ request.POST.cidade|default:endereco_faturacao.cidade }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'cidade' in message.extra_tags %}
+                                {% if 'faturacao' in message.extra_tags %}
+                                  <small id="erro_cidade_editar_faturacao" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Distrito -->
+                  <div class="column is-half">
+                    <div class="field field-box">
+                      <label class="label">Distrito*</label>
+                      <div class="control">
+                        <input class="input"
+                               type="text"
+                               name="distrito"
+                               value="{{ request.POST.distrito|default:endereco_faturacao.distrito }}">
+                        {% if messages %}
+                          {% for message in messages %}
+                            {% if message.level_tag == 'error' %}
+                              {% if 'distrito' in message.extra_tags %}
+                                {% if 'faturacao' in message.extra_tags %}
+                                  <small id="erro_distrito_editar_faturacao" style="color: red;">{{ message }}</small>
+                                {% endif %}
+                              {% endif %}
+                            {% endif %}
+                          {% endfor %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Botões -->
+                <div class="field mt-4">
+                  <div class="control">
+                    <button type="submit" class="button is-primary">Guardar Alterações</button>
+                    <button type="button" class="button is-light" onclick="hideEditMoradaForm()">Cancelar</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          {% endif %}
+          <!-- Formulário para adicionar nova morada -->
+          <div id="add-morada-form" style="display: none;">
+            <form method="post" action="{% url 'adicionar_morada' %}">
+              {% csrf_token %}
+              <!-- Tipo de morada: envio ou faturacao -->
+              <input type="hidden"
+                     name="tipo_morada"
+                     id="tipo_morada_add"
+                     value="{{ tipo_morada|default:'envio' }}">
+              <div class="columns is-multiline">
+                <!-- Rua -->
+                <div class="column is-half">
+                  <div class="field field-box">
+                    <label class="label">Rua*</label>
+                    <div class="control">
+                      <input class="input"
+                             type="text"
+                             name="rua"
+                             value="{{ request.POST.rua|default:'' }}">
+                    </div>
+                  </div>
+                </div>
+                <!-- Número -->
+                <div class="column is-half">
+                  <div class="field field-box">
+                    <label class="label">Número*</label>
+                    <div class="control">
+                      <input class="input"
+                             type="text"
+                             name="numero"
+                             value="{{ request.POST.numero|default:'' }}">
+                    </div>
+                  </div>
+                </div>
+                <!-- Código Postal -->
+                <div class="column is-half">
+                  <div class="field field-box">
+                    <label class="label">Código Postal*</label>
+                    <div class="control">
+                      <input class="input"
+                             type="text"
+                             name="codigo_postal"
+                             value="{{ request.POST.codigo_postal|default:'' }}">
+                    </div>
+                  </div>
+                </div>
+                <!-- Cidade -->
+                <div class="column is-half">
+                  <div class="field field-box">
+                    <label class="label">Cidade*</label>
+                    <div class="control">
+                      <input class="input"
+                             type="text"
+                             name="cidade"
+                             value="{{ request.POST.cidade|default:'' }}">
+                    </div>
+                  </div>
+                </div>
+                <!-- Distrito -->
+                <div class="column is-half">
+                  <div class="field field-box">
+                    <label class="label">Distrito*</label>
+                    <div class="control">
+                      <input class="input"
+                             type="text"
+                             name="distrito"
+                             value="{{ request.POST.distrito|default:'' }}">
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- Botões -->
+              <div class="field mt-4">
+                <div class="control">
+                  <button type="submit" class="button is-primary">Adicionar Morada</button>
+                  <button type="button" class="button is-light" onclick="hideAddMoradaForm()">Cancelar</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+        <!-- Compras -->
+        <div id="compras" class="info-section" style="display: none;">
+          <h2 class="title is-4">As Minhas Compras</h2>
+          <p>Histórico de compras...</p>
+        </div>
+        <!-- Faturas -->
+        <div id="faturas" class="info-section" style="display: none;">
+          <h2 class="title is-4">As Minhas Faturas</h2>
+          <p>Lista de faturas...</p>
+        </div>
+        <!-- Configurações -->
+        <div id="config" class="info-section" style="display: none;">
+          <h2 class="title is-4">Configurações</h2>
+          <p>Definições da conta...</p>
+          <div class="mt-5">
+            <hr>
+            <h3 class="title is-5 has-text-danger">Remover Conta</h3>
+            <p>Esta ação é irreversível. Todos os seus dados serão apagados.</p>
+            <button class="button is-danger mt-3" onclick="openDeleteModal()">Remover Conta</button>
+          </div>
+        </div>
+        <!-- Modal de Confirmação -->
+        <div id="delete-modal" class="modal">
+          <div class="modal-background"></div>
+          <div class="modal-content">
+            <div class="box">
+              <h2 class="title is-4 has-text-danger">Tem a certeza?</h2>
+              <p>Deseja realmente eliminar a sua conta? Esta ação não pode ser desfeita.</p>
+              <form method="post" action="{% url 'remover_conta' %}">
+                {% csrf_token %}
+                <div class="field mt-4">
+                  <div class="field">
+                    <div class="control input-container">
+                      <input class="input"
+                             type="password"
+                             name="password_atual"
+                             id="password_atual_remover_conta"
+                             placeholder="Password">
+                      {% if erro_atual_remover %}
+                        <small id="erro_atual_remover" style="color: red;">{{ erro_atual_remover }}</small>
+                      {% endif %}
+                      <span class="eye-icon"
+                            onclick="togglePassword('password_atual_remover_conta')">
+                        <i class="fa-solid fa-eye"></i>
+                      </span>
+                    </div>
+                  </div>
+                  <button type="submit" class="button is-danger">Eliminar Conta</button>
+                  <button type="button" class="button is-light" onclick="closeDeleteModal()">Cancelar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <button class="modal-close is-large"
+                  aria-label="close"
+                  onclick="closeDeleteModal()"></button>
+        </div>
+        <!-- Modal de Confirmação Delete Morada -->
+        <div id="delete-morada-modal" class="modal">
+          <div class="modal-background"></div>
+          <div class="modal-content">
+            <div class="box">
+              <h2 class="title is-4 has-text-danger">Tem a certeza?</h2>
+              <p>Deseja realmente eliminar esta morada? Esta ação não pode ser desfeita.</p>
+              <form method="post" action="{% url 'remover_morada' %}">
+                {% csrf_token %}
+                <div class="field mt-4">
+                  <!-- Tipo de morada: envio ou faturacao -->
+                  <input type="hidden"
+                         name="tipo_morada"
+                         id="tipo_morada_delete"
+                         value="{{ tipo_morada|default:'envio' }}">
+                  <button type="submit" class="button is-danger">Eliminar Morada</button>
+                  <button type="button"
+                          class="button is-light"
+                          onclick="closeDeleteMoradaModal()">Cancelar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <button class="modal-close is-large"
+                  aria-label="close"
+                  onclick="closeDeleteMoradaModal()"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Modal de Alteração de Password -->
+  <div id="password-modal" class="modal">
+    <div class="modal-background"></div>
+    <div class="modal-content">
+      <div class="box">
+        <h2 class="title is-4">Alterar Password</h2>
+        <form method="post" action="{% url 'alterar_password' %}">
+          {% csrf_token %}
+          <div class="field">
+            <label class="label">Password Atual</label>
+            <div class="control input-container">
+              <input class="input"
+                     type="password"
+                     name="password_atual"
+                     id="password_atual"
+                     placeholder="Password Atual">
+              {% if erro_atual %}<small id="erro_atual" style="color: red;">{{ erro_atual }}</small>{% endif %}
+              <span class="eye-icon" onclick="togglePassword('password_atual')">
+                <i class="fa-solid fa-eye"></i>
+              </span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">Nova Password</label>
+            <div class="control input-container">
+              <input class="input"
+                     type="password"
+                     name="nova_password"
+                     id="nova_password"
+                     placeholder="Nova Password">
+              <span class="eye-icon" onclick="togglePassword('nova_password')">
+                <i class="fa-solid fa-eye"></i>
+              </span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">Confirmar Password</label>
+            <div class="control input-container">
+              <input class="input"
+                     type="password"
+                     name="confirmar_password"
+                     id="confirmar_password"
+                     placeholder="Confirme Nova Password">
+              {% if erro_confirm %}<small id="erro_confirm" style="color: red;">{{ erro_confirm }}</small>{% endif %}
+              <span class="eye-icon" onclick="togglePassword('confirmar_password')">
+                <i class="fa-solid fa-eye"></i>
+              </span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="control">
+              <button type="submit" class="button is-primary">Alterar Password</button>
+              <button type="button" class="button is-light" onclick="closeModal()">Cancelar</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <button class="modal-close is-large"
+            aria-label="close"
+            onclick="closeModal()"></button>
+  </div>
+  {% if messages %}
+    {% for message in messages %}
+      {% if message.level_tag == 'success' and message.extra_tags != 'remover_morada' %}
+        {% if message.extra_tags == 'editar_morada' or message.extra_tags == 'morada_adicionada' or message.extra_tags == 'atualizar_dados' %}
+          <div id="alert" class="alert">{{ message }}</div>
+        {% endif %}
+      {% endif %}
+      {% if message.level_tag == 'success' and message.extra_tags == 'remover_morada' %}
+        <div type="hidden" id="alert_remover_morada" class="alert"></div>
+      {% endif %}
+      {% if message.level_tag == 'success' and message.extra_tags == 'atualizar_dados' %}
+        <div type="hidden" id="alert_atualizar_dados" class="alert"></div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+  <script>
+    function showSection(id) {
+      const sections = ['dados', 'moradas', 'compras', 'faturas', 'config'];
+      sections.forEach(sec => {
+        document.getElementById(sec).style.display = sec === id ? 'block' : 'none';
+      });
+
+      const tabs = document.querySelectorAll('.left-panel ul li');
+      tabs.forEach(tab => {
+        tab.classList.remove('active');
+      });
+
+      const activeTab = document.querySelector(`.left-panel ul li[onclick="showSection('${id}')"]`);
+      if (activeTab) {
+        activeTab.classList.add('active');
+      }
+    }
+
+    function editMorada(tipo) {
+      if (tipo === 'entrega') {
+        document.getElementById('tipo_morada_entrega').value = tipo;
+        document.getElementById('edit-morada-entrega-form').style.display = 'block';
+        document.getElementById('morada-list').style.display = 'none';
+      } else if (tipo === 'faturacao') {
+        document.getElementById('tipo_morada_faturacao').value = tipo;
+        document.getElementById('edit-morada-faturacao-form').style.display = 'block';
+        document.getElementById('morada-list').style.display = 'none';
+      }
+
+
+    }
+
+    function hideEditMoradaForm() {
+      localStorage.setItem('currentSection', 'moradas');
+      window.location.href = "{% url 'cliente_page' %}";
+
+    }
+
+    function showAddMoradaForm(tipo) {
+      document.getElementById('add-morada-form').style.display = 'block';
+      document.getElementById('tipo_morada_add').value = tipo;
+      document.getElementById('morada-list').style.display = 'none';
+
+    }
+
+    function hideAddMoradaForm() {
+      localStorage.setItem('currentSection', 'moradas');
+      window.location.href = "{% url 'cliente_page' %}";
+    }
+
+    function openModal() {
+      document.getElementById("password-modal").classList.add("is-active");
+    }
+
+    function closeModal() {
+      document.getElementById("password-modal").classList.remove("is-active");
+      localStorage.setItem('currentSection', 'dados');
+      window.location.href = "{% url 'cliente_page' %}";
+    }
+
+    window.onload = function()  {
+      const sectionToShow = localStorage.getItem('currentSection');
+      if (sectionToShow) {
+        showSection(sectionToShow)
+        localStorage.removeItem('currentSection')
+      } else {
+        showSection('dados')
+      }
+
+      if (document.getElementById("alert_remover_morada")) {
+        showSection('moradas')
+      }
+
+      if (document.getElementById("erro_atual") || document.getElementById("erro_confirm")) {
+        openModal()
+      }
+
+      if (document.getElementById("erro_atual_remover")) {
+        showSection('config')
+        openDeleteModal()
+      }
+
+      if (document.getElementById("alert")) {
+        showAlert()
+      }
+
+      if (document.getElementById("erro_numero_editar_entrega") || document.getElementById("erro_codigo_postal_editar_entrega") || document.getElementById("erro_cidade_editar_entrega")
+          || document.getElementById("erro_rua_editar_entrega") || document.getElementById("erro_distrito_editar_entrega")) {
+        showSection('moradas')
+        editMorada('entrega')
+      }
+
+      if (document.getElementById("erro_numero_editar_faturacao") || document.getElementById("erro_codigo_postal_editar_faturacao") || document.getElementById("erro_cidade_editar_faturacao")
+          || document.getElementById("erro_rua_editar_faturacao") || document.getElementById("erro_distrito_editar_faturacao")) {
+        showSection('moradas')
+        editMorada('faturacao')
+      }
+    }
+
+    function togglePassword(id) {
+      const passwordField = document.getElementById(id);
+      const icon = passwordField.nextElementSibling.querySelector('i');
+      if (passwordField.type === "password") {
+        passwordField.type = "text";
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        passwordField.type = "password";
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    function openDeleteModal() {
+      document.getElementById("delete-modal").classList.add("is-active");
+    }
+
+    function openDeleteMoradaModal(tipo) {
+      document.getElementById('tipo_morada_delete').value = tipo;
+      document.getElementById("delete-morada-modal").classList.add("is-active");
+
+    }
+
+    function closeDeleteMoradaModal() {
+      document.getElementById("delete-morada-modal").classList.remove("is-active");
+      localStorage.setItem('currentSection', 'moradas');
+      window.location.href = "{% url 'cliente_page' %}";
+    }
+
+    function closeDeleteModal() {
+      document.getElementById("delete-modal").classList.remove("is-active");
+      localStorage.setItem('currentSection', 'config');
+      window.location.href = "{% url 'cliente_page' %}";
+    }
+
+    function showAlert() {
+      var alertBox = document.getElementById("alert");
+
+      alertBox.classList.add("show");
+      setTimeout(function() {
+        alertBox.classList.remove("show");
+      }, 5000);
+    }
+
+    document.getElementById('btn-compras').addEventListener('click', () => {
+      fetch('{% url "historico_compras" %}')
+          .then(response => response.text())
+          .then(html => {
+              document.getElementById('compras').innerHTML = html;
+          });
+    });
+
+    document.addEventListener('click', function(e) {
+      if (e.target && e.target.classList.contains('btn-ver-detalhes')) {
+        const id = e.target.dataset.transacaoId;
+        Array.from(document.getElementsByClassName('compra-card')).forEach(card => {
+          card.classList.add('hidden');
+        });
+        document.getElementById(`detalhes-${id}`).classList.remove('hidden');
+        console.log(`${id}`)
+      }
+
+      if (e.target && e.target.classList.contains('btn-voltar')) {
+        const id = e.target.dataset.transacaoId;
+        document.getElementById(`detalhes-${id}`).classList.add('hidden');
+        Array.from(document.getElementsByClassName('compra-card')).forEach(card => {
+          card.classList.remove('hidden');
+        });
+      }
+    });
+
+    // validacao moradas (editar e adicionar)
+    function debounce(fn, delay) {
+      let timeoutId;
+      return function(...args) {
+        if (timeoutId) clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    // Função para validar um campo da parte de moradas
+    function validarCampo(campo) {
+      const nomeCampo = campo.name;
+      const valorCampo = campo.value;
+
+
+      const dados = new FormData();
+      dados.append('campo', nomeCampo);
+      dados.append('valor', valorCampo);
+
+      fetch('validar_campo_morada', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: dados,
+      })
+      .then(response => response.json())
+      .then(data => {
+        const erroId = `erro_${nomeCampo}`;
+        let elementoErro = document.getElementById(erroId);
+
+        if (!elementoErro) {
+          // Criar o elemento de erro se não existir
+          elementoErro = document.createElement('small');
+          elementoErro.id = erroId;
+          elementoErro.style.color = 'red';
+          campo.parentNode.appendChild(elementoErro);
+        }
+
+        if (data.erro) {
+          elementoErro.textContent = data.erro;
+          campo.classList.add('is-danger');
+        } else {
+          elementoErro.textContent = '';
+          campo.classList.remove('is-danger');
+        }
+
+        // Verificar se todos os campos estão válidos para habilitar o botão submit
+        const form = campo.closest('form');
+        verificarFormCompleto(form);
+      })
+      .catch(err => {
+        console.error('Erro ao validar campo:', err);
+      });
+    }
+
+    // Função para verificar se todos os campos obrigatórios estão válidos (sem classe is-danger e não vazios)
+    function verificarFormCompleto(form) {
+      //console.log('ja')
+      const inputs = form.querySelectorAll('input[name]');
+      let todosValidos = true;
+
+      inputs.forEach(input => {
+        const valor = input.value.trim();
+        const temErro = input.classList.contains('is-danger');
+        if ((input.hasAttribute('required') && (!valor || temErro)) || (!input.hasAttribute('required') && valor && temErro)) {
+          todosValidos = false;
+          //console.log(input.name)
+        }
+      });
+
+      const botaoSubmit = form.querySelector('button[type="submit"]');
+      //console.log(botaoSubmit.textContent)
+      botaoSubmit.disabled = !todosValidos;
+    }
+
+    // Função para o cookie CSRF
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+          cookie = cookie.trim();
+          if (cookie.startsWith(name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    // Associar debounce a todos os inputs que devem ser validados
+    document.addEventListener('DOMContentLoaded', () => {
+      const formularios = document.querySelectorAll('#edit-morada-entrega-form, #edit-morada-faturacao-form, #add-morada-form');
+
+      formularios.forEach(form => {
+        const inputs = form.querySelectorAll('input[name]');
+
+        inputs.forEach(input => {
+          if (['rua', 'numero', 'codigo_postal', 'cidade', 'distrito'].includes(input.name)) {
+            input.setAttribute('required', 'required');
+          }
+
+          const debouncedValidar = debounce(() => validarCampo(input), 750);
+          input.addEventListener('input', debouncedValidar);
+        });
+
+        verificarFormCompleto(form);
+      });
+    });
+
+    // validacao sincrona dados pessoais
+    function validarCampoDadosPessoais(campo) {
+      const nomeCampo = campo.name;
+      const valorCampo = campo.value;
+
+
+      const dados = new FormData();
+      dados.append('campo', nomeCampo);
+      dados.append('valor', valorCampo);
+
+
+      fetch('validar_campo_dados_pessoais', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: dados,
+      })
+      .then(response => response.json())
+      .then(data => {
+        const form = campo.closest('form');
+        const erroId = `erro_${nomeCampo}_dados_pessoais`;
+        let elementoErro = document.getElementById(erroId);
+
+        if (!elementoErro) {
+          elementoErro = document.createElement('small');
+          elementoErro.id = erroId;
+          elementoErro.style.color = 'red';
+          campo.parentNode.appendChild(elementoErro);
+        }
+
+        if (data.erro) {
+          elementoErro.textContent = data.erro;
+          campo.classList.add('is-danger');
+        } else {
+          elementoErro.textContent = '';
+          campo.classList.remove('is-danger');
+        }
+
+        verificarFormCompleto(form);
+      })
+      .catch(err => {
+        console.error('Erro ao validar campo:', err);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.querySelector('#dados-pessoais-form');
+      if (!form) return;
+
+      const inputs = form.querySelectorAll('input[name]');
+
+      ['nome_completo', 'contacto', 'nickname'].forEach(campoObrigatorio => {
+        const input = form.querySelector(`input[name="${campoObrigatorio}"]`);
+        if (input) input.setAttribute('required', 'required');
+      });
+
+      inputs.forEach(input => {
+
+        const debouncedValidar = debounce(() => validarCampoDadosPessoais(input), 750);
+        input.addEventListener('input', debouncedValidar);
+      });
+
+      verificarFormCompleto(form);
+    });
+  </script>
+{% endblock %}
